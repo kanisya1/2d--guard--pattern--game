@@ -640,6 +640,79 @@
   let guards = [];
   let saveData = null;
 
+  const MAX_VISUAL_EFFECTS = 45;
+  let visualEffects = [];
+  let shakeTimer = 0;
+
+  const reducedMotionQuery =
+    typeof window.matchMedia === "function"
+      ? window.matchMedia("(prefers-reduced-motion: reduce)")
+      : null;
+  let prefersReducedMotion = reducedMotionQuery ? reducedMotionQuery.matches : false;
+  if (reducedMotionQuery && typeof reducedMotionQuery.addEventListener === "function") {
+    reducedMotionQuery.addEventListener("change", (event) => {
+      prefersReducedMotion = event.matches;
+    });
+  }
+
+  function spawnBurst(x, y, color, sparkCount = 8, maxRadius = 28) {
+    if (visualEffects.length >= MAX_VISUAL_EFFECTS) {
+      visualEffects.splice(0, Math.min(visualEffects.length, sparkCount + 1));
+    }
+
+    visualEffects.push({
+      kind: "ring",
+      x,
+      y,
+      color,
+      radius: 6,
+      maxRadius,
+      timer: 0.36,
+      maxTimer: 0.36,
+    });
+
+    if (prefersReducedMotion || sparkCount <= 0) return;
+
+    for (let i = 0; i < sparkCount; i++) {
+      const angle = (Math.PI * 2 * i) / sparkCount + Math.random() * 0.3;
+      const speed = 48 + Math.random() * 62;
+      visualEffects.push({
+        kind: "spark",
+        x,
+        y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        color,
+        size: 2.2 + Math.random() * 1.4,
+        timer: 0.34,
+        maxTimer: 0.34,
+      });
+    }
+  }
+
+  function updateVisualEffects(dt) {
+    shakeTimer = Math.max(0, shakeTimer - dt);
+
+    for (let i = visualEffects.length - 1; i >= 0; i--) {
+      const fx = visualEffects[i];
+      fx.timer -= dt;
+      if (fx.timer <= 0) {
+        visualEffects.splice(i, 1);
+        continue;
+      }
+
+      if (fx.kind === "spark") {
+        fx.x += fx.vx * dt;
+        fx.y += fx.vy * dt;
+        fx.vx *= 0.94;
+        fx.vy *= 0.94;
+      } else if (fx.kind === "ring") {
+        const t = 1 - fx.timer / fx.maxTimer;
+        fx.radius = 6 + (fx.maxRadius - 6) * t;
+      }
+    }
+  }
+
   function createDefaultSaveData() {
     return {
       highestUnlockedLevel: 0,
@@ -1086,6 +1159,10 @@
       radius: 13,
       speed: 210,
       angle: 0,
+      renderAngle: 0,
+      walkCycle: 0,
+      idleTime: 0,
+      isMoving: false,
     };
   }
 
@@ -1100,6 +1177,7 @@
       radius: 15,
       speed: config.speed,
       angle: initialAngle,
+      renderAngle: initialAngle,
       targetAngle: initialAngle,
       patrolType: config.patrolType || (config.route.length > 2 ? "loop" : "pingpong"),
       waypointIndex: 1,
@@ -1110,6 +1188,9 @@
       visionHalfFov: (config.visionHalfFovDeg * Math.PI) / 180,
       route: config.route,
       alerted: false,
+      walkCycle: 0,
+      idleTime: 0,
+      isMoving: false,
     };
   }
 
@@ -1230,6 +1311,8 @@
     shieldTimer = 0;
     lockedWarnCooldown = 0;
     floatingNotices = [];
+    visualEffects = [];
+    shakeTimer = 0;
     hideToast();
     timeRemaining = level.timeLimit;
     feedbackTimer = 0;
@@ -1487,6 +1570,10 @@
 
     setStatus(reason, isTimeout ? "TIME UP" : "DETECTED", "status-caught");
     playCaughtSound(isTimeout);
+    if (!prefersReducedMotion) {
+      shakeTimer = 0.28;
+    }
+    spawnBurst(player.x, player.y, "#ef4444", 12, 38);
     resultKicker.textContent = isTimeout ? "TIME EXPIRED" : "ALERT TRIGGERED";
     resultKicker.className = "overlay-kicker danger";
     resultTitle.textContent = "Game Over";
@@ -1511,6 +1598,10 @@
   function handlePlayerHit(level) {
     health = Math.max(0, health - DAMAGE_PER_HIT);
     damageFlashTimer = DAMAGE_FLASH_DURATION;
+    if (!prefersReducedMotion) {
+      shakeTimer = 0.2;
+    }
+    spawnBurst(player.x, player.y, "#f87171", 9, 30);
     damagePopupX = player.x;
     damagePopupY = Math.max(40, player.y - player.radius - 10);
 
@@ -1587,6 +1678,14 @@
     if (isFinalLevel) {
       setStatus("won", "VICTORY", "status-won");
       playVictorySound();
+      spawnBurst(player.x, player.y, "#4ade80", 16, 48);
+      spawnBurst(
+        level.goalZone.x + level.goalZone.w / 2,
+        level.goalZone.y + level.goalZone.h / 2,
+        "#fde047",
+        12,
+        42
+      );
       resultKicker.textContent = `ALL ${LEVELS.length} LEVELS CLEARED`;
       resultKicker.className = "overlay-kicker success";
       resultTitle.textContent = "Congratulations!";
@@ -1602,6 +1701,7 @@
 
     setStatus("level_complete", "CLEARED", "status-won");
     playLevelCompleteSound();
+    spawnBurst(player.x, player.y, "#4ade80", 12, 40);
     resultKicker.textContent = `LEVEL ${currentLevelIndex + 1} OF ${LEVELS.length}`;
     resultKicker.className = "overlay-kicker success";
     resultTitle.textContent = "Level Completed!";
@@ -1684,6 +1784,15 @@
 
     stepSoundCooldown = Math.max(0, stepSoundCooldown - dt);
     const movedDistance = Math.hypot(player.x - prevX, player.y - prevY);
+    player.isMoving = movedDistance > 0.2;
+    if (player.isMoving) {
+      player.walkCycle += dt * (speedBoostTimer > 0 ? 15 : 11);
+      player.renderAngle = lerpAngle(player.renderAngle, player.angle, 15 * dt);
+    } else {
+      player.idleTime += dt;
+      player.renderAngle = lerpAngle(player.renderAngle, player.angle, 10 * dt);
+    }
+
     if (movedDistance > 0.25 && stepSoundCooldown <= 0) {
       playStepSound();
       stepSoundCooldown = STEP_SOUND_INTERVAL;
@@ -1707,6 +1816,9 @@
     if (guard.pauseTimer > 0) {
       guard.pauseTimer = Math.max(0, guard.pauseTimer - dt);
       guard.angle = lerpAngle(guard.angle, guard.targetAngle, 6.5 * dt);
+      guard.renderAngle = guard.angle;
+      guard.isMoving = false;
+      guard.idleTime += dt;
       return;
     }
 
@@ -1722,15 +1834,19 @@
       const nextTarget = guard.route[guard.waypointIndex];
       guard.targetAngle = Math.atan2(nextTarget.y - guard.y, nextTarget.x - guard.x);
       guard.pauseTimer = guard.pauseDuration;
+      guard.isMoving = false;
       return;
     }
 
     const desiredAngle = Math.atan2(dy, dx);
     guard.angle = lerpAngle(guard.angle, desiredAngle, 8 * dt);
+    guard.renderAngle = guard.angle;
 
     const step = Math.min(guard.speed * dt, dist);
     guard.x += (dx / dist) * step;
     guard.y += (dy / dist) * step;
+    guard.isMoving = true;
+    guard.walkCycle += dt * 9;
   }
 
   // Ray-AABB slab intersection returning distance along ray or null
@@ -1865,6 +1981,14 @@
         saveData.bestScore = score;
       }
       playObjectiveCompleteSound();
+      spawnBurst(player.x, player.y, "#4ade80", 12, 36);
+      spawnBurst(
+        level.goalZone.x + level.goalZone.w / 2,
+        level.goalZone.y + level.goalZone.h / 2,
+        "#4ade80",
+        8,
+        34
+      );
       addFloatingNotice(`OBJECTIVE +${level.mission.reward}`, player.x, player.y - 18, "#4ade80");
       showToast(
         `Objective complete! +${level.mission.reward} pts — Reach the EXIT!`,
@@ -1892,6 +2016,7 @@
         }
         progressChanged = true;
         playCoinSound();
+        spawnBurst(coin.x, coin.y, "#facc15", 7, 22);
         addFloatingNotice(`+${COIN_POINTS}`, coin.x, coin.y - 8, "#fde047");
       }
     }
@@ -1904,6 +2029,7 @@
         levelSwitch.activated = true;
         switchActivated = true;
         playSwitchSound();
+        spawnBurst(levelSwitch.x, levelSwitch.y, "#4ade80", 10, 30);
         addFloatingNotice("SWITCH ON!", levelSwitch.x, levelSwitch.y - 12, "#4ade80");
         showToast("Security switch activated!", "boost", 2.2);
       }
@@ -1918,6 +2044,14 @@
         hasKey = true;
         doorUnlocked = true;
         playKeySound();
+        spawnBurst(levelKey.x, levelKey.y, "#fde047", 10, 30);
+        spawnBurst(
+          level.goalZone.x + level.goalZone.w / 2,
+          level.goalZone.y + level.goalZone.h / 2,
+          "#4ade80",
+          8,
+          34
+        );
         addFloatingNotice("KEY + UNLOCKED!", levelKey.x, levelKey.y - 10, "#fde047");
         showToast("Key collected! Door unlocked!", "key", 2.4);
       }
@@ -1932,13 +2066,16 @@
 
         if (pu.type === "speed") {
           speedBoostTimer = SPEED_BOOST_DURATION;
+          spawnBurst(pu.x, pu.y, "#38bdf8", 10, 30);
           addFloatingNotice("SPEED BOOST!", pu.x, pu.y - 10, "#38bdf8");
           showToast("Speed Boost active (6s)!", "boost", 2.0);
         } else if (pu.type === "shield") {
           shieldTimer = SHIELD_DURATION;
+          spawnBurst(pu.x, pu.y, "#a78bfa", 10, 30);
           addFloatingNotice("SHIELD ON!", pu.x, pu.y - 10, "#a78bfa");
           showToast("Shield active — protected from guards (6s)!", "boost", 2.2);
         } else if (pu.type === "health") {
+          spawnBurst(pu.x, pu.y, "#4ade80", 10, 30);
           if (health < MAX_HEALTH) {
             const healed = Math.min(MAX_HEALTH - health, HEALTH_PACK_HEAL);
             health = Math.min(MAX_HEALTH, health + HEALTH_PACK_HEAL);
@@ -1968,6 +2105,7 @@
 
   function update(dt) {
     animTime += dt;
+    updateVisualEffects(dt);
 
     if (gameState !== "playing") {
       if (
@@ -2335,10 +2473,32 @@
     ctx.restore();
   }
 
-  function drawUnit(unit, bodyColor, ringColor) {
+  function drawUnit(unit, bodyColor, ringColor, isPlayer = false) {
+    const drawAngle = unit.renderAngle !== undefined ? unit.renderAngle : unit.angle;
+    const idleScale =
+      !prefersReducedMotion && !unit.isMoving
+        ? 1 + Math.sin((unit.idleTime || 0) * 3.2) * 0.035
+        : 1;
+    const hitScale =
+      isPlayer && !prefersReducedMotion && damageFlashTimer > 0
+        ? 1 + Math.sin((damageFlashTimer / DAMAGE_FLASH_DURATION) * Math.PI) * 0.16
+        : 1;
+    const scale = idleScale * hitScale;
+
     ctx.save();
     ctx.translate(unit.x, unit.y);
-    ctx.rotate(unit.angle);
+    ctx.rotate(drawAngle);
+    ctx.scale(scale, scale);
+
+    // Subtle animated foot/stride indicators while moving
+    if (!prefersReducedMotion && unit.isMoving) {
+      const stride = Math.sin(unit.walkCycle || 0) * 4.5;
+      ctx.fillStyle = "rgba(15, 23, 34, 0.8)";
+      ctx.beginPath();
+      ctx.arc(stride, -unit.radius * 0.78, 3.2, 0, Math.PI * 2);
+      ctx.arc(-stride, unit.radius * 0.78, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
 
     ctx.beginPath();
     ctx.arc(0, 0, unit.radius, 0, Math.PI * 2);
@@ -2356,6 +2516,27 @@
     ctx.restore();
   }
 
+  function drawVisualEffects() {
+    for (const fx of visualEffects) {
+      const alpha = Math.max(0, fx.timer / fx.maxTimer);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      if (fx.kind === "ring") {
+        ctx.beginPath();
+        ctx.arc(fx.x, fx.y, fx.radius, 0, Math.PI * 2);
+        ctx.strokeStyle = fx.color;
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.arc(fx.x, fx.y, fx.size, 0, Math.PI * 2);
+        ctx.fillStyle = fx.color;
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+
   function drawDamageFeedback() {
     if (gameState !== "playing") return;
 
@@ -2365,6 +2546,21 @@
       ctx.strokeStyle = `rgba(239, 68, 68, ${alpha})`;
       ctx.lineWidth = 10;
       ctx.strokeRect(5, 5, ARENA.width - 10, ARENA.height - 10);
+
+      // Brief alert exclamation over whichever guard spotted the player
+      for (const guard of guards) {
+        if (!guard.alerted) continue;
+        ctx.fillStyle = "#ef4444";
+        ctx.beginPath();
+        ctx.arc(guard.x, guard.y - guard.radius - 14, 9, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "700 12px Segoe UI, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("!", guard.x, guard.y - guard.radius - 13.5);
+      }
       ctx.restore();
     }
 
@@ -2458,8 +2654,9 @@
   }
 
   function drawCollectibles() {
-    const bob = Math.sin(animTime * 4) * 2;
-    const haloPulse = 0.5 + 0.5 * Math.sin(animTime * 5);
+    const bob = prefersReducedMotion ? 0 : Math.sin(animTime * 4) * 2;
+    const haloPulse = prefersReducedMotion ? 0.5 : 0.5 + 0.5 * Math.sin(animTime * 5);
+    const coinScaleX = prefersReducedMotion ? 1 : 0.65 + 0.35 * Math.abs(Math.cos(animTime * 3));
 
     for (const coin of levelCoins) {
       if (coin.collected) continue;
@@ -2471,6 +2668,7 @@
       ctx.fillStyle = "rgba(250, 204, 21, 0.14)";
       ctx.fill();
 
+      ctx.scale(coinScaleX, 1);
       ctx.beginPath();
       ctx.arc(0, 0, coin.radius, 0, Math.PI * 2);
       ctx.fillStyle = "#facc15";
@@ -2599,6 +2797,12 @@
 
     ctx.clearRect(0, 0, ARENA.width, ARENA.height);
 
+    ctx.save();
+    if (shakeTimer > 0 && !prefersReducedMotion) {
+      const mag = (shakeTimer / 0.28) * 3.5;
+      ctx.translate((Math.random() - 0.5) * mag * 2, (Math.random() - 0.5) * mag * 2);
+    }
+
     drawFloor(level);
     drawDecorations(level);
 
@@ -2687,7 +2891,8 @@
     drawUnit(
       player,
       gameState === "caught" ? "#ef4444" : damageFlashTimer > 0 ? "#f87171" : "#0284c7",
-      gameState === "caught" ? "#fecaca" : "#7dd3fc"
+      gameState === "caught" ? "#fecaca" : "#7dd3fc",
+      true
     );
     ctx.restore();
 
@@ -2696,13 +2901,16 @@
       drawUnit(
         guard,
         guard.alerted ? "#dc2626" : "#d97706",
-        guard.alerted ? "#fca5a5" : "#fde68a"
+        guard.alerted ? "#fca5a5" : "#fde68a",
+        false
       );
     }
 
+    drawVisualEffects();
     drawDamageFeedback();
     drawFloatingNotices();
     drawStateFeedback();
+    ctx.restore();
   }
 
   function loop(timestamp) {
