@@ -4,6 +4,7 @@
   const canvas = document.getElementById("game-canvas");
   const ctx = canvas.getContext("2d");
 
+  const stageWrapper = document.getElementById("stage-wrapper");
   const startOverlay = document.getElementById("start-overlay");
   const resultOverlay = document.getElementById("result-overlay");
   const resultKicker = document.getElementById("result-kicker");
@@ -11,6 +12,7 @@
   const resultDesc = document.getElementById("result-desc");
   const resultScore = document.getElementById("result-score");
 
+  const sectorLabel = document.getElementById("sector-label");
   const levelLabel = document.getElementById("level-label");
   const scoreLabel = document.getElementById("score-label");
   const timerLabel = document.getElementById("timer-label");
@@ -30,7 +32,7 @@
   const TIME_BONUS_PER_SEC = 5;
   const LEVEL_ADVANCE_DELAY_MS = 1800;
 
-  // All 6 levels preserving the existing Level 1 layout and stealth mechanics
+  // All 6 levels with distinct, learnable patrol patterns and progressive difficulty
   const LEVELS = [
     {
       name: "Sector 1: Courtyard",
@@ -45,10 +47,11 @@
       ],
       guards: [
         {
-          speed: 115,
-          visionRange: 215,
-          visionHalfFovDeg: 34,
-          pauseDuration: 0.55,
+          patrolType: "loop",
+          speed: 112,
+          visionRange: 205,
+          visionHalfFovDeg: 32,
+          pauseDuration: 0.7,
           route: [
             { x: 315, y: 110 },
             { x: 540, y: 110 },
@@ -71,20 +74,22 @@
       ],
       guards: [
         {
-          speed: 120,
-          visionRange: 205,
-          visionHalfFovDeg: 34,
-          pauseDuration: 0.55,
+          patrolType: "pingpong",
+          speed: 122,
+          visionRange: 200,
+          visionHalfFovDeg: 33,
+          pauseDuration: 0.65,
           route: [
             { x: 290, y: 85 },
             { x: 290, y: 415 },
           ],
         },
         {
-          speed: 120,
-          visionRange: 205,
-          visionHalfFovDeg: 34,
-          pauseDuration: 0.55,
+          patrolType: "pingpong",
+          speed: 122,
+          visionRange: 200,
+          visionHalfFovDeg: 33,
+          pauseDuration: 0.65,
           route: [
             { x: 505, y: 415 },
             { x: 505, y: 85 },
@@ -107,23 +112,27 @@
       ],
       guards: [
         {
-          speed: 130,
+          patrolType: "pingpong",
+          speed: 128,
           visionRange: 205,
           visionHalfFovDeg: 34,
-          pauseDuration: 0.5,
+          pauseDuration: 0.55,
           route: [
-            { x: 270, y: 120 },
-            { x: 540, y: 120 },
+            { x: 265, y: 115 },
+            { x: 545, y: 115 },
+            { x: 545, y: 205 },
           ],
         },
         {
-          speed: 130,
+          patrolType: "pingpong",
+          speed: 128,
           visionRange: 205,
           visionHalfFovDeg: 34,
-          pauseDuration: 0.5,
+          pauseDuration: 0.55,
           route: [
-            { x: 540, y: 380 },
-            { x: 270, y: 380 },
+            { x: 545, y: 385 },
+            { x: 265, y: 385 },
+            { x: 265, y: 295 },
           ],
         },
       ],
@@ -142,27 +151,29 @@
       ],
       guards: [
         {
-          speed: 125,
+          patrolType: "loop",
+          speed: 132,
           visionRange: 200,
           visionHalfFovDeg: 34,
           pauseDuration: 0.5,
           route: [
-            { x: 165, y: 95 },
             { x: 335, y: 95 },
             { x: 335, y: 405 },
             { x: 165, y: 405 },
+            { x: 165, y: 95 },
           ],
         },
         {
-          speed: 125,
+          patrolType: "loop",
+          speed: 132,
           visionRange: 200,
           visionHalfFovDeg: 34,
           pauseDuration: 0.5,
           route: [
-            { x: 635, y: 405 },
             { x: 465, y: 405 },
             { x: 465, y: 95 },
             { x: 635, y: 95 },
+            { x: 635, y: 405 },
           ],
         },
       ],
@@ -182,33 +193,38 @@
       ],
       guards: [
         {
-          speed: 135,
+          patrolType: "pingpong",
+          speed: 142,
           visionRange: 195,
           visionHalfFovDeg: 33,
           pauseDuration: 0.45,
           route: [
-            { x: 265, y: 95 },
-            { x: 535, y: 95 },
+            { x: 255, y: 105 },
+            { x: 400, y: 75 },
+            { x: 545, y: 105 },
           ],
         },
         {
-          speed: 135,
+          patrolType: "pingpong",
+          speed: 142,
           visionRange: 195,
           visionHalfFovDeg: 33,
           pauseDuration: 0.45,
           route: [
-            { x: 535, y: 405 },
-            { x: 265, y: 405 },
+            { x: 545, y: 395 },
+            { x: 400, y: 425 },
+            { x: 255, y: 395 },
           ],
         },
         {
-          speed: 120,
+          patrolType: "pingpong",
+          speed: 128,
           visionRange: 185,
           visionHalfFovDeg: 33,
-          pauseDuration: 0.5,
+          pauseDuration: 0.55,
           route: [
-            { x: 520, y: 150 },
-            { x: 520, y: 350 },
+            { x: 515, y: 335 },
+            { x: 515, y: 165 },
           ],
         },
       ],
@@ -227,33 +243,37 @@
       ],
       guards: [
         {
-          speed: 135,
-          visionRange: 195,
-          visionHalfFovDeg: 33,
-          pauseDuration: 0.45,
+          patrolType: "pingpong",
+          speed: 145,
+          visionRange: 200,
+          visionHalfFovDeg: 34,
+          pauseDuration: 0.42,
           route: [
-            { x: 295, y: 85 },
-            { x: 295, y: 415 },
+            { x: 285, y: 85 },
+            { x: 285, y: 415 },
           ],
         },
         {
-          speed: 130,
+          patrolType: "pingpong",
+          speed: 135,
           visionRange: 190,
           visionHalfFovDeg: 32,
           pauseDuration: 0.45,
           route: [
-            { x: 260, y: 250 },
-            { x: 540, y: 250 },
+            { x: 460, y: 250 },
+            { x: 345, y: 250 },
           ],
         },
         {
-          speed: 135,
-          visionRange: 195,
-          visionHalfFovDeg: 33,
-          pauseDuration: 0.45,
+          patrolType: "pingpong",
+          speed: 145,
+          visionRange: 200,
+          visionHalfFovDeg: 34,
+          pauseDuration: 0.42,
           route: [
-            { x: 505, y: 415 },
-            { x: 505, y: 85 },
+            { x: 515, y: 415 },
+            { x: 515, y: 110 },
+            { x: 635, y: 110 },
           ],
         },
       ],
@@ -265,6 +285,8 @@
   // "start" | "playing" | "level_complete" | "caught" | "timeout" | "won"
   let gameState = "start";
   let lastTimestamp = 0;
+  let feedbackTimer = 0;
+  let lastPointsEarned = 0;
 
   let currentLevelIndex = 0;
   let score = 0;
@@ -300,12 +322,15 @@
       speed: config.speed,
       angle: initialAngle,
       targetAngle: initialAngle,
+      patrolType: config.patrolType || (config.route.length > 2 ? "loop" : "pingpong"),
       waypointIndex: 1,
+      waypointDirection: 1,
       pauseTimer: 0,
       pauseDuration: config.pauseDuration,
       visionRange: config.visionRange,
       visionHalfFov: (config.visionHalfFovDeg * Math.PI) / 180,
       route: config.route,
+      alerted: false,
     };
   }
 
@@ -316,16 +341,31 @@
     }
   }
 
+  function updateStageFeedbackClass() {
+    stageWrapper.classList.toggle(
+      "stage-caught",
+      gameState === "caught" || gameState === "timeout"
+    );
+    stageWrapper.classList.toggle(
+      "stage-cleared",
+      gameState === "level_complete" || gameState === "won"
+    );
+  }
+
   function loadLevel(index) {
     currentLevelIndex = index;
     const level = getCurrentLevel();
     player = createPlayer(level);
     guards = level.guards.map(createGuard);
     timeRemaining = level.timeLimit;
+    feedbackTimer = 0;
+    lastPointsEarned = 0;
     updateHud();
   }
 
   function updateHud() {
+    const level = getCurrentLevel();
+    sectorLabel.textContent = level.name;
     levelLabel.textContent = `${currentLevelIndex + 1} / ${LEVELS.length}`;
     scoreLabel.textContent = String(score);
 
@@ -338,6 +378,7 @@
     gameState = state;
     statusPill.textContent = text;
     statusPill.className = `status-pill ${pillClass}`;
+    updateStageFeedbackClass();
     updateHud();
   }
 
@@ -363,6 +404,7 @@
 
   function triggerGameOver(reason) {
     clearScheduledAdvance();
+    feedbackTimer = 0;
     const isTimeout = reason === "timeout";
 
     setStatus(reason, isTimeout ? "TIME UP" : "DETECTED", "status-caught");
@@ -371,7 +413,7 @@
     resultTitle.textContent = "Game Over";
     resultDesc.textContent = isTimeout
       ? `Time ran out on Level ${currentLevelIndex + 1} before reaching the extraction zone.`
-      : `Spotted by a guard on Level ${currentLevelIndex + 1}. Wait behind cover until they turn away.`;
+      : `Spotted by a guard on Level ${currentLevelIndex + 1}. Study the patrol direction and wait for the turn.`;
 
     resultScore.textContent = `Final Score: ${score}`;
     resultScore.classList.remove("hidden");
@@ -382,9 +424,11 @@
 
   function handleLevelCompleted() {
     clearScheduledAdvance();
+    feedbackTimer = 0;
 
     const timeBonus = Math.max(0, Math.ceil(timeRemaining)) * TIME_BONUS_PER_SEC;
     const pointsEarned = BASE_LEVEL_POINTS + timeBonus;
+    lastPointsEarned = pointsEarned;
     score += pointsEarned;
 
     const isFinalLevel = currentLevelIndex === LEVELS.length - 1;
@@ -479,10 +523,23 @@
     }
   }
 
+  function advanceGuardWaypoint(guard) {
+    if (guard.patrolType === "pingpong") {
+      if (guard.waypointIndex === guard.route.length - 1) {
+        guard.waypointDirection = -1;
+      } else if (guard.waypointIndex === 0) {
+        guard.waypointDirection = 1;
+      }
+      guard.waypointIndex += guard.waypointDirection;
+    } else {
+      guard.waypointIndex = (guard.waypointIndex + 1) % guard.route.length;
+    }
+  }
+
   function updateGuard(guard, dt) {
     if (guard.pauseTimer > 0) {
-      guard.pauseTimer -= dt;
-      guard.angle = lerpAngle(guard.angle, guard.targetAngle, 5.5 * dt);
+      guard.pauseTimer = Math.max(0, guard.pauseTimer - dt);
+      guard.angle = lerpAngle(guard.angle, guard.targetAngle, 6.5 * dt);
       return;
     }
 
@@ -494,7 +551,7 @@
     if (dist <= 2) {
       guard.x = target.x;
       guard.y = target.y;
-      guard.waypointIndex = (guard.waypointIndex + 1) % guard.route.length;
+      advanceGuardWaypoint(guard);
       const nextTarget = guard.route[guard.waypointIndex];
       guard.targetAngle = Math.atan2(nextTarget.y - guard.y, nextTarget.x - guard.x);
       guard.pauseTimer = guard.pauseDuration;
@@ -607,8 +664,15 @@
     return hasLineOfSight(guard.x, guard.y, player.x, player.y, level);
   }
 
-  function isPlayerDetected(level) {
-    return guards.some((guard) => isGuardDetectingPlayer(guard, level));
+  function checkPlayerDetection(level) {
+    let detected = false;
+    for (const guard of guards) {
+      if (isGuardDetectingPlayer(guard, level)) {
+        guard.alerted = true;
+        detected = true;
+      }
+    }
+    return detected;
   }
 
   function isPlayerInGoal(level) {
@@ -622,7 +686,17 @@
   }
 
   function update(dt) {
-    if (gameState !== "playing") return;
+    if (gameState !== "playing") {
+      if (
+        gameState === "caught" ||
+        gameState === "timeout" ||
+        gameState === "level_complete" ||
+        gameState === "won"
+      ) {
+        feedbackTimer += dt;
+      }
+      return;
+    }
 
     const level = getCurrentLevel();
 
@@ -639,7 +713,7 @@
       updateGuard(guard, dt);
     }
 
-    if (isPlayerDetected(level)) {
+    if (checkPlayerDetection(level)) {
       triggerGameOver("caught");
       return;
     }
@@ -694,10 +768,29 @@
     }
   }
 
+  function drawDirectionChevron(ax, ay, bx, by) {
+    const mx = (ax + bx) * 0.5;
+    const my = (ay + by) * 0.5;
+    const angle = Math.atan2(by - ay, bx - ax);
+    const size = 5;
+
+    ctx.save();
+    ctx.translate(mx, my);
+    ctx.rotate(angle);
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.65)";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(-size, -size * 0.8);
+    ctx.lineTo(size * 0.6, 0);
+    ctx.lineTo(-size, size * 0.8);
+    ctx.stroke();
+    ctx.restore();
+  }
+
   function drawPatrolRoute(guard) {
     const route = guard.route;
     ctx.save();
-    ctx.strokeStyle = "rgba(148, 163, 184, 0.45)";
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.42)";
     ctx.lineWidth = 2;
     ctx.setLineDash([7, 7]);
 
@@ -706,11 +799,19 @@
     for (let i = 1; i < route.length; i++) {
       ctx.lineTo(route[i].x, route[i].y);
     }
-    if (route.length > 2) {
+    if (guard.patrolType === "loop" && route.length > 2) {
       ctx.closePath();
     }
     ctx.stroke();
     ctx.restore();
+
+    // Subtle directional chevrons so patrol loops are easy to read
+    if (guard.patrolType === "loop" && route.length > 2) {
+      for (let i = 0; i < route.length; i++) {
+        const next = route[(i + 1) % route.length];
+        drawDirectionChevron(route[i].x, route[i].y, next.x, next.y);
+      }
+    }
 
     for (let i = 0; i < route.length; i++) {
       const pt = route[i];
@@ -749,10 +850,10 @@
       guard.visionRange
     );
 
-    if (gameState === "caught") {
-      grad.addColorStop(0, "rgba(239, 68, 68, 0.48)");
-      grad.addColorStop(1, "rgba(239, 68, 68, 0.08)");
-      ctx.strokeStyle = "rgba(239, 68, 68, 0.55)";
+    if (guard.alerted || gameState === "caught") {
+      grad.addColorStop(0, "rgba(239, 68, 68, 0.5)");
+      grad.addColorStop(1, "rgba(239, 68, 68, 0.1)");
+      ctx.strokeStyle = "rgba(239, 68, 68, 0.65)";
     } else {
       grad.addColorStop(0, "rgba(245, 158, 11, 0.36)");
       grad.addColorStop(1, "rgba(245, 158, 11, 0.06)");
@@ -762,6 +863,27 @@
     ctx.fillStyle = grad;
     ctx.fill();
     ctx.lineWidth = 1.25;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawGuardPauseRing(guard) {
+    if (guard.pauseTimer <= 0 || guard.pauseDuration <= 0 || gameState !== "playing") {
+      return;
+    }
+
+    const progress = 1 - guard.pauseTimer / guard.pauseDuration;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(
+      guard.x,
+      guard.y,
+      guard.radius + 5,
+      -Math.PI / 2,
+      -Math.PI / 2 + progress * Math.PI * 2
+    );
+    ctx.strokeStyle = "rgba(253, 230, 138, 0.85)";
+    ctx.lineWidth = 2;
     ctx.stroke();
     ctx.restore();
   }
@@ -785,6 +907,71 @@
     ctx.fill();
 
     ctx.restore();
+  }
+
+  function drawStateFeedback() {
+    if (gameState === "caught") {
+      const pulse = 0.5 + 0.5 * Math.sin(feedbackTimer * 10);
+      ctx.save();
+      ctx.strokeStyle = `rgba(239, 68, 68, ${0.45 + pulse * 0.45})`;
+      ctx.lineWidth = 8;
+      ctx.strokeRect(4, 4, ARENA.width - 8, ARENA.height - 8);
+
+      for (const guard of guards) {
+        if (!guard.alerted) continue;
+
+        ctx.beginPath();
+        ctx.arc(guard.x, guard.y, guard.radius + 8 + pulse * 6, 0, Math.PI * 2);
+        ctx.strokeStyle = "rgba(239, 68, 68, 0.9)";
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        ctx.fillStyle = "#ef4444";
+        ctx.beginPath();
+        ctx.arc(guard.x, guard.y - guard.radius - 14, 10, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "700 13px Segoe UI, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("!", guard.x, guard.y - guard.radius - 13.5);
+      }
+      ctx.restore();
+    } else if (gameState === "timeout") {
+      ctx.save();
+      ctx.strokeStyle = "rgba(245, 158, 11, 0.65)";
+      ctx.lineWidth = 8;
+      ctx.strokeRect(4, 4, ARENA.width - 8, ARENA.height - 8);
+      ctx.restore();
+    } else if (gameState === "level_complete" || gameState === "won") {
+      const ringRadius = player.radius + 8 + Math.min(feedbackTimer, 0.7) * 32;
+      const ringAlpha = Math.max(0.2, 1 - Math.min(feedbackTimer, 0.9));
+
+      ctx.save();
+      ctx.strokeStyle = "rgba(34, 197, 94, 0.7)";
+      ctx.lineWidth = 8;
+      ctx.strokeRect(4, 4, ARENA.width - 8, ARENA.height - 8);
+
+      ctx.beginPath();
+      ctx.arc(player.x, player.y, ringRadius, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(34, 197, 94, ${ringAlpha})`;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      if (lastPointsEarned > 0) {
+        ctx.fillStyle = "#4ade80";
+        ctx.font = "700 14px Segoe UI, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "bottom";
+        ctx.fillText(
+          `+${lastPointsEarned} PTS`,
+          player.x,
+          Math.max(36, player.y - player.radius - 10)
+        );
+      }
+      ctx.restore();
+    }
   }
 
   function render() {
@@ -814,8 +1001,10 @@
     );
     drawZone(
       level.goalZone,
-      "rgba(34, 197, 94, 0.12)",
-      "rgba(34, 197, 94, 0.6)",
+      gameState === "level_complete" || gameState === "won"
+        ? "rgba(34, 197, 94, 0.32)"
+        : "rgba(34, 197, 94, 0.12)",
+      "rgba(34, 197, 94, 0.7)",
       "EXIT"
     );
 
@@ -828,14 +1017,22 @@
 
     drawWalls(level);
 
-    drawUnit(player, "#0284c7", "#7dd3fc");
+    drawUnit(
+      player,
+      gameState === "caught" ? "#ef4444" : "#0284c7",
+      gameState === "caught" ? "#fecaca" : "#7dd3fc"
+    );
+
     for (const guard of guards) {
+      drawGuardPauseRing(guard);
       drawUnit(
         guard,
-        gameState === "caught" ? "#dc2626" : "#d97706",
-        gameState === "caught" ? "#fca5a5" : "#fde68a"
+        guard.alerted ? "#dc2626" : "#d97706",
+        guard.alerted ? "#fca5a5" : "#fde68a"
       );
     }
+
+    drawStateFeedback();
   }
 
   function loop(timestamp) {

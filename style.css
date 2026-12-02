@@ -66,10 +66,22 @@ body {
   border: 1px solid rgba(56, 189, 248, 0.35);
 }
 
+.title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
 .game-title {
-  font-size: 1.05rem;
+  font-size: 1.02rem;
   font-weight: 700;
   letter-spacing: 0.02em;
+  line-height: 1.15;
+}
+
+.sector-label {
+  font-size: 0.74rem;
+  color: var(--text-muted);
 }
 
 .hud-label,
@@ -147,6 +159,17 @@ body {
   overflow: hidden;
   border: 1px solid var(--border);
   background: #0d1520;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.stage-wrapper.stage-caught {
+  border-color: rgba(239, 68, 68, 0.75);
+  box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.28);
+}
+
+.stage-wrapper.stage-cleared {
+  border-color: rgba(34, 197, 94, 0.75);
+  box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.28);
 }
 
 #game-canvas {
@@ -320,4 +343,69 @@ kbd {
 
 .dot-goal {
   background: var(--accent-green);
+}
+
+@media (max-width: 680px) {
+  body {
+    padding: 8px;
+  }
+
+  .game-shell {
+    padding: 10px;
+    border-radius: 10px;
+  }
+
+  .hud {
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  .hud-center {
+    order: 3;
+    width: 100%;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .hud-metric {
+    font-size: 0.78rem;
+    padding: 3px 8px;
+  }
+
+  .overlay {
+    padding: 10px;
+  }
+
+  .overlay-card {
+    padding: 14px 14px;
+  }
+
+  .overlay-card h2 {
+    font-size: 1.2rem;
+    margin-bottom: 6px;
+  }
+
+  .overlay-desc {
+    font-size: 0.82rem;
+    margin-bottom: 10px;
+  }
+
+  .controls-box {
+    padding: 8px;
+    font-size: 0.76rem;
+    margin-bottom: 12px;
+  }
+
+  .result-score {
+    font-size: 0.9rem;
+    padding: 7px 10px;
+    margin-bottom: 10px;
+  }
+
+  .legend {
+    gap: 10px;
+    font-size: 0.72rem;
+    margin-top: 8px;
+  }
 }
