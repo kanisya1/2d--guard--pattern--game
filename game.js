@@ -12,12 +12,18 @@
   const objectiveReward = document.getElementById("objective-reward");
   const mainMenuOverlay = document.getElementById("main-menu-overlay");
   const levelSelectOverlay = document.getElementById("level-select-overlay");
+  const achievementsOverlay = document.getElementById("achievements-overlay");
   const settingsOverlay = document.getElementById("settings-overlay");
   const instructionsOverlay = document.getElementById("instructions-overlay");
   const pauseOverlay = document.getElementById("pause-overlay");
   const resultOverlay = document.getElementById("result-overlay");
 
   const levelGrid = document.getElementById("level-grid");
+  const achievementsSummaryEl = document.getElementById("achievements-summary");
+  const achievementsGrid = document.getElementById("achievements-grid");
+  const achievementBanner = document.getElementById("achievement-banner");
+  const achievementBannerIcon = document.getElementById("achievement-banner-icon");
+  const achievementBannerTitle = document.getElementById("achievement-banner-title");
   const pauseSummary = document.getElementById("pause-summary");
 
   const resultKicker = document.getElementById("result-kicker");
@@ -42,9 +48,11 @@
   const continueBtn = document.getElementById("continue-btn");
   const playBtn = document.getElementById("play-btn");
   const levelsBtn = document.getElementById("levels-btn");
+  const achievementsBtn = document.getElementById("achievements-btn");
   const settingsBtn = document.getElementById("settings-btn");
   const instructionsBtn = document.getElementById("instructions-btn");
   const levelsBackBtn = document.getElementById("levels-back-btn");
+  const achievementsBackBtn = document.getElementById("achievements-back-btn");
   const settingsBackBtn = document.getElementById("settings-back-btn");
   const instructionsBackBtn = document.getElementById("instructions-back-btn");
 
@@ -100,7 +108,54 @@
   const SPEED_BOOST_DURATION = 6.0;
   const SPEED_BOOST_MULTIPLIER = 1.45;
   const SHIELD_DURATION = 6.0;
+  const HIGH_SCORE_TARGET = 1000;
+  const ACHIEVEMENT_BANNER_DURATION = 2.8;
   const STORAGE_KEY = "g0329_guard_pattern_save_v1";
+
+  const ACHIEVEMENTS = [
+    {
+      id: "first_level",
+      title: "First Breach",
+      desc: "Complete any level for the first time.",
+      icon: "⚑",
+    },
+    {
+      id: "all_levels",
+      title: "Phantom Operative",
+      desc: "Complete all 6 security levels.",
+      icon: "★",
+    },
+    {
+      id: "first_key",
+      title: "Master Keyholder",
+      desc: "Collect your first security key.",
+      icon: "⚿",
+    },
+    {
+      id: "first_powerup",
+      title: "Tactical Edge",
+      desc: "Collect your first power-up.",
+      icon: "⚡",
+    },
+    {
+      id: "flawless_sector",
+      title: "Untouchable",
+      desc: "Clear a level without losing a life.",
+      icon: "♥",
+    },
+    {
+      id: "high_score",
+      title: "High Scorer",
+      desc: `Reach a score of ${HIGH_SCORE_TARGET} or more.`,
+      icon: "♛",
+    },
+    {
+      id: "mission_master",
+      title: "Mission Specialist",
+      desc: "Complete all mission objectives across all 6 levels.",
+      icon: "🏆",
+    },
+  ];
 
   // All 6 levels with distinct, learnable patrol patterns and progressive difficulty
   const LEVELS = [
@@ -617,7 +672,10 @@
   let missionRewardClaimed = false;
   let levelCoinsCollected = 0;
   let levelPowerUpsCollected = 0;
+  let livesLostInLevel = 0;
   let toastTimer = 0;
+  let achievementBannerTimer = 0;
+  let achievementQueue = [];
   let lockedWarnCooldown = 0;
   let animTime = 0;
   let levelCoins = [];
@@ -719,8 +777,10 @@
     return {
       highestUnlockedLevel: 0,
       completedLevels: [],
+      completedMissions: [],
       bestScore: 0,
       totalCoins: 0,
+      achievements: [],
       settings: {
         soundEnabled: true,
         musicEnabled: true,
@@ -752,6 +812,28 @@
     }
     const completedLevels = Array.from(completedSet).sort((a, b) => a - b);
 
+    const missionSet = new Set();
+    if (Array.isArray(raw.completedMissions)) {
+      for (const item of raw.completedMissions) {
+        const idx = Number(item);
+        if (Number.isInteger(idx) && idx >= 0 && idx <= maxIdx) {
+          missionSet.add(idx);
+        }
+      }
+    }
+    const completedMissions = Array.from(missionSet).sort((a, b) => a - b);
+
+    const validAchievementIds = new Set(ACHIEVEMENTS.map((a) => a.id));
+    const achievementSet = new Set();
+    if (Array.isArray(raw.achievements)) {
+      for (const item of raw.achievements) {
+        if (typeof item === "string" && validAchievementIds.has(item)) {
+          achievementSet.add(item);
+        }
+      }
+    }
+    const achievements = Array.from(achievementSet);
+
     const bestScoreRaw = Number(raw.bestScore);
     const bestScore =
       Number.isFinite(bestScoreRaw) && bestScoreRaw >= 0
@@ -771,8 +853,10 @@
     return {
       highestUnlockedLevel,
       completedLevels,
+      completedMissions,
       bestScore,
       totalCoins,
+      achievements,
       settings: {
         soundEnabled:
           typeof rawSettings.soundEnabled === "boolean"
@@ -841,8 +925,10 @@
     return (
       saveData.highestUnlockedLevel > 0 ||
       saveData.completedLevels.length > 0 ||
+      saveData.completedMissions.length > 0 ||
       saveData.bestScore > 0 ||
-      saveData.totalCoins > 0
+      saveData.totalCoins > 0 ||
+      saveData.achievements.length > 0
     );
   }
 
@@ -870,6 +956,9 @@
 
     playBtn.classList.toggle("btn-primary", !canContinue);
     playBtn.classList.toggle("btn-secondary", canContinue);
+
+    const earnedAchievements = saveData.achievements ? saveData.achievements.length : 0;
+    achievementsBtn.textContent = `🏆 Achievements (${earnedAchievements}/${ACHIEVEMENTS.length})`;
   }
 
   function getEffectiveVolume() {
@@ -1089,6 +1178,13 @@
     playTone({ freqStart: 1174.66, duration: 0.22, delay: 0.16, type: "sine", gain: 0.24 });
   }
 
+  function playAchievementSound() {
+    playTone({ freqStart: 659.25, duration: 0.09, delay: 0, type: "triangle", gain: 0.2 });
+    playTone({ freqStart: 880, duration: 0.1, delay: 0.07, type: "triangle", gain: 0.22 });
+    playTone({ freqStart: 1046.5, duration: 0.12, delay: 0.14, type: "sine", gain: 0.23 });
+    playTone({ freqStart: 1567.98, duration: 0.22, delay: 0.22, type: "sine", gain: 0.22 });
+  }
+
   function updateAudioControlsUI() {
     soundBtn.textContent = soundEnabled ? "🔊 Sound: ON" : "🔇 Sound: OFF";
     soundBtn.setAttribute("aria-pressed", String(soundEnabled));
@@ -1225,6 +1321,83 @@
     gameToast.className = "game-toast hidden";
   }
 
+  function displayNextAchievementBanner() {
+    if (achievementQueue.length === 0) {
+      achievementBannerTimer = 0;
+      achievementBanner.className = "achievement-banner hidden";
+      return;
+    }
+
+    const item = achievementQueue.shift();
+    achievementBannerIcon.textContent = item.icon;
+    achievementBannerTitle.textContent = item.title;
+    achievementBanner.className = "achievement-banner";
+    achievementBannerTimer = ACHIEVEMENT_BANNER_DURATION;
+    playAchievementSound();
+  }
+
+  function updateAchievementBanner(dt) {
+    if (achievementBannerTimer <= 0) return;
+    achievementBannerTimer -= dt;
+    if (achievementBannerTimer <= 0) {
+      displayNextAchievementBanner();
+    }
+  }
+
+  function clearAchievementNotifications() {
+    achievementQueue = [];
+    achievementBannerTimer = 0;
+    achievementBanner.className = "achievement-banner hidden";
+  }
+
+  function unlockAchievement(id) {
+    if (!saveData) return false;
+    if (saveData.achievements.includes(id)) return false;
+
+    const def = ACHIEVEMENTS.find((a) => a.id === id);
+    if (!def) return false;
+
+    saveData.achievements.push(id);
+    saveProgress();
+
+    achievementQueue.push(def);
+    if (achievementBannerTimer <= 0) {
+      displayNextAchievementBanner();
+    }
+    return true;
+  }
+
+  function checkScoreAchievements() {
+    if (score >= HIGH_SCORE_TARGET) {
+      unlockAchievement("high_score");
+    }
+  }
+
+  function renderAchievementsGrid() {
+    if (!saveData || !achievementsGrid) return;
+    const unlockedSet = new Set(saveData.achievements || []);
+    const earnedCount = ACHIEVEMENTS.filter((a) => unlockedSet.has(a.id)).length;
+    achievementsSummaryEl.textContent = `Unlocked: ${earnedCount} / ${ACHIEVEMENTS.length} Trophies`;
+
+    achievementsGrid.innerHTML = "";
+    ACHIEVEMENTS.forEach((item) => {
+      const isUnlocked = unlockedSet.has(item.id);
+      const card = document.createElement("div");
+      card.className = `achievement-card ${isUnlocked ? "is-unlocked" : "is-locked"}`;
+      card.innerHTML = `
+        <span class="achievement-badge" aria-hidden="true">${isUnlocked ? item.icon : "🔒"}</span>
+        <div class="achievement-info">
+          <div class="achievement-head">
+            <span class="achievement-title">${item.title}</span>
+            <span class="achievement-status">${isUnlocked ? "Earned" : "Locked"}</span>
+          </div>
+          <span class="achievement-desc">${item.desc}</span>
+        </div>
+      `;
+      achievementsGrid.appendChild(card);
+    });
+  }
+
   function addFloatingNotice(text, x, y, color) {
     floatingNotices.push({
       text,
@@ -1303,6 +1476,7 @@
     switchActivated = !levelSwitch;
     levelCoinsCollected = 0;
     levelPowerUpsCollected = 0;
+    livesLostInLevel = 0;
     missionCompleted = !level.mission || level.mission.type === "reach_exit";
     missionRewardClaimed = false;
     health = MAX_HEALTH;
@@ -1388,6 +1562,7 @@
   function hideAllOverlays() {
     mainMenuOverlay.classList.add("hidden");
     levelSelectOverlay.classList.add("hidden");
+    achievementsOverlay.classList.add("hidden");
     settingsOverlay.classList.add("hidden");
     instructionsOverlay.classList.add("hidden");
     pauseOverlay.classList.add("hidden");
@@ -1508,20 +1683,24 @@
     saveData = {
       highestUnlockedLevel: 0,
       completedLevels: [],
+      completedMissions: [],
       bestScore: 0,
       totalCoins: 0,
+      achievements: [],
       settings: {
         soundEnabled,
         musicEnabled,
         masterVolume,
       },
     };
+    clearAchievementNotifications();
     saveProgress();
     selectedLevelIndex = 0;
     loadLevel(0);
     updateProgressUI();
+    renderAchievementsGrid();
     resetConfirmBox.classList.add("hidden");
-    settingsStatusMsg.textContent = "Saved progress has been reset.";
+    settingsStatusMsg.textContent = "Saved progress and trophies have been reset.";
     settingsStatusMsg.classList.remove("hidden");
   }
 
@@ -1624,6 +1803,7 @@
     }
 
     lives = Math.max(0, lives - 1);
+    livesLostInLevel += 1;
     if (lives > 0) {
       player.x = level.playerSpawn.x;
       player.y = level.playerSpawn.y;
@@ -1670,6 +1850,10 @@
       saveData.completedLevels.push(currentLevelIndex);
       saveData.completedLevels.sort((a, b) => a - b);
     }
+    if (missionCompleted && !saveData.completedMissions.includes(currentLevelIndex)) {
+      saveData.completedMissions.push(currentLevelIndex);
+      saveData.completedMissions.sort((a, b) => a - b);
+    }
     const nextUnlocked = Math.min(LEVELS.length - 1, currentLevelIndex + 1);
     saveData.highestUnlockedLevel = Math.max(
       saveData.highestUnlockedLevel,
@@ -1678,6 +1862,18 @@
     saveData.bestScore = Math.max(saveData.bestScore, score);
     saveProgress();
     updateProgressUI();
+
+    unlockAchievement("first_level");
+    if (livesLostInLevel === 0) {
+      unlockAchievement("flawless_sector");
+    }
+    if (saveData.completedLevels.length >= LEVELS.length) {
+      unlockAchievement("all_levels");
+    }
+    if (saveData.completedMissions.length >= LEVELS.length) {
+      unlockAchievement("mission_master");
+    }
+    checkScoreAchievements();
 
     const totalMissionReward = level.mission ? level.mission.reward : 0;
     const rewardNote =
@@ -2063,6 +2259,7 @@
         );
         addFloatingNotice("KEY + UNLOCKED!", levelKey.x, levelKey.y - 10, "#fde047");
         showToast("Key collected! Door unlocked!", "key", 2.4);
+        unlockAchievement("first_key");
       }
     }
 
@@ -2072,6 +2269,7 @@
         pu.collected = true;
         levelPowerUpsCollected += 1;
         playPowerUpSound(pu.type);
+        unlockAchievement("first_powerup");
 
         if (pu.type === "speed") {
           speedBoostTimer = SPEED_BOOST_DURATION;
@@ -2107,6 +2305,8 @@
       progressChanged = true;
     }
 
+    checkScoreAchievements();
+
     if (progressChanged) {
       saveProgress();
     }
@@ -2115,6 +2315,7 @@
   function update(dt) {
     animTime += dt;
     updateVisualEffects(dt);
+    updateAchievementBanner(dt);
 
     if (gameState !== "playing") {
       if (
@@ -2992,6 +3193,11 @@
     renderLevelSelectionGrid();
     openMenuOverlay(levelSelectOverlay);
   });
+  achievementsBtn.addEventListener("click", () => {
+    hasUserInteracted = true;
+    renderAchievementsGrid();
+    openMenuOverlay(achievementsOverlay);
+  });
   settingsBtn.addEventListener("click", () => {
     hasUserInteracted = true;
     updateAudioControlsUI();
@@ -3005,6 +3211,10 @@
   });
 
   levelsBackBtn.addEventListener("click", () => {
+    updateProgressUI();
+    openMenuOverlay(mainMenuOverlay);
+  });
+  achievementsBackBtn.addEventListener("click", () => {
     updateProgressUI();
     openMenuOverlay(mainMenuOverlay);
   });

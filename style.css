@@ -491,6 +491,77 @@ body {
   color: #4ade80;
 }
 
+.achievement-banner {
+  position: absolute;
+  bottom: 14px;
+  right: 14px;
+  z-index: 25;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 310px;
+  padding: 9px 14px;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.95);
+  border: 1px solid rgba(250, 204, 21, 0.75);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.52);
+  animation: achievementSlideIn 0.22s ease-out;
+}
+
+.achievement-banner.hidden {
+  display: none;
+}
+
+@keyframes achievementSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.achievement-banner-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  background: rgba(250, 204, 21, 0.16);
+  border: 1px solid rgba(250, 204, 21, 0.45);
+  color: #fde047;
+  font-size: 1.05rem;
+}
+
+.achievement-banner-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  text-align: left;
+}
+
+.achievement-banner-kicker {
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #fde047;
+}
+
+.achievement-banner-text strong {
+  font-size: 0.86rem;
+  color: var(--text-main);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 230px;
+}
+
 .overlay {
   position: absolute;
   inset: 0;
@@ -619,9 +690,15 @@ body {
   gap: 8px;
 }
 
+.menu-actions-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
 .btn-block {
   width: 100%;
-  padding: 9px 16px;
+  padding: 9px 14px;
 }
 
 .level-grid {
@@ -703,6 +780,98 @@ body {
   border-radius: 50%;
   margin-right: 5px;
   vertical-align: middle;
+}
+
+.achievements-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+  margin-bottom: 16px;
+  text-align: left;
+}
+
+.achievement-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 11px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.025);
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.achievement-card.is-locked {
+  opacity: 0.65;
+}
+
+.achievement-card.is-unlocked {
+  border-color: rgba(250, 204, 21, 0.55);
+  background: rgba(250, 204, 21, 0.08);
+}
+
+.achievement-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  font-size: 1rem;
+  border: 1px solid var(--border);
+  background: rgba(15, 23, 42, 0.7);
+  color: var(--text-muted);
+}
+
+.achievement-card.is-unlocked .achievement-badge {
+  border-color: rgba(250, 204, 21, 0.55);
+  background: rgba(250, 204, 21, 0.18);
+  color: #fde047;
+}
+
+.achievement-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.achievement-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.achievement-title {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.achievement-status {
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.14);
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.achievement-card.is-unlocked .achievement-status {
+  background: rgba(34, 197, 94, 0.18);
+  color: var(--accent-green);
+}
+
+.achievement-desc {
+  font-size: 0.73rem;
+  line-height: 1.35;
+  color: var(--text-muted);
 }
 
 .settings-list {
@@ -1050,6 +1219,18 @@ kbd {
   .level-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
+  }
+
+  .achievements-grid {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .achievement-banner {
+    bottom: 8px;
+    right: 8px;
+    max-width: 240px;
+    padding: 7px 10px;
   }
 
   .progress-summary {

@@ -5,14 +5,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>2D Guard Pattern Game</title>
-  <link rel="stylesheet" href="style.css?v=12" />
+  <link rel="stylesheet" href="style.css?v=13" />
 </head>
 
 <body>
   <main class="game-shell">
     <header class="hud-header" aria-label="Game Controls">
       <div class="hud-left">
-        <span class="badge">PHASE 12</span>
+        <span class="badge">PHASE 13</span>
         <div class="title-group">
           <h1 class="game-title">2D Guard Pattern Game</h1>
           <span id="sector-label" class="sector-label">Sector 1: Training Area</span>
@@ -102,6 +102,13 @@
     <section id="stage-wrapper" class="stage-wrapper" aria-label="Game Arena">
       <canvas id="game-canvas" width="800" height="500"></canvas>
       <div id="game-toast" class="game-toast hidden" role="status" aria-live="polite"></div>
+      <div id="achievement-banner" class="achievement-banner hidden" role="status" aria-live="polite">
+        <span id="achievement-banner-icon" class="achievement-banner-icon" aria-hidden="true">🏆</span>
+        <div class="achievement-banner-text">
+          <span class="achievement-banner-kicker">ACHIEVEMENT UNLOCKED</span>
+          <strong id="achievement-banner-title">First Breach</strong>
+        </div>
+      </div>
 
       <!-- Main Menu Overlay -->
       <div id="main-menu-overlay" class="overlay">
@@ -139,9 +146,14 @@
           <div class="menu-actions">
             <button id="continue-btn" class="btn btn-primary btn-block" type="button">Continue Game</button>
             <button id="play-btn" class="btn btn-secondary btn-block" type="button">New Game</button>
-            <button id="levels-btn" class="btn btn-secondary btn-block" type="button">Level Selection</button>
-            <button id="settings-btn" class="btn btn-secondary btn-block" type="button">Settings</button>
-            <button id="instructions-btn" class="btn btn-secondary btn-block" type="button">Instructions</button>
+            <div class="menu-actions-row">
+              <button id="levels-btn" class="btn btn-secondary btn-block" type="button">Level Selection</button>
+              <button id="achievements-btn" class="btn btn-secondary btn-block" type="button">🏆 Achievements</button>
+            </div>
+            <div class="menu-actions-row">
+              <button id="settings-btn" class="btn btn-secondary btn-block" type="button">Settings</button>
+              <button id="instructions-btn" class="btn btn-secondary btn-block" type="button">Instructions</button>
+            </div>
           </div>
         </div>
       </div>
@@ -159,6 +171,23 @@
 
           <div class="overlay-footer">
             <button id="levels-back-btn" class="btn btn-secondary" type="button">Back to Menu</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Achievements & Trophies Overlay -->
+      <div id="achievements-overlay" class="overlay hidden">
+        <div class="overlay-card wide-card">
+          <p class="overlay-kicker">TROPHY CASE</p>
+          <h2>Achievements &amp; Trophies</h2>
+          <p id="achievements-summary" class="overlay-desc compact-desc">
+            Unlocked: 0 / 7 Trophies
+          </p>
+
+          <div id="achievements-grid" class="achievements-grid"></div>
+
+          <div class="overlay-footer">
+            <button id="achievements-back-btn" class="btn btn-secondary" type="button">Back to Menu</button>
           </div>
         </div>
       </div>
@@ -201,7 +230,7 @@
             <div class="setting-row">
               <div class="setting-info">
                 <strong>Saved Progress</strong>
-                <span>Clear unlocked levels, best score &amp; coins</span>
+                <span>Clear unlocked levels, best score, coins &amp; trophies</span>
               </div>
               <button id="reset-progress-btn" class="btn btn-danger-outline" type="button">
                 Reset Progress
@@ -209,7 +238,7 @@
             </div>
 
             <div id="reset-confirm-box" class="reset-confirm-box hidden" role="alert">
-              <p>Reset all saved levels, best score, and total coins?</p>
+              <p>Reset all saved levels, best score, total coins, and trophies?</p>
               <div class="reset-confirm-actions">
                 <button id="confirm-reset-btn" class="btn btn-danger" type="button">Yes, Reset</button>
                 <button id="cancel-reset-btn" class="btn btn-secondary" type="button">Cancel</button>
@@ -289,7 +318,7 @@
     </footer>
   </main>
 
-  <script src="game.js?v=12"></script>
+  <script src="game.js?v=13"></script>
 </body>
 
 </html>
