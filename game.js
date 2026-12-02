@@ -9,6 +9,11 @@
   const resultKicker = document.getElementById("result-kicker");
   const resultTitle = document.getElementById("result-title");
   const resultDesc = document.getElementById("result-desc");
+  const resultScore = document.getElementById("result-score");
+
+  const levelLabel = document.getElementById("level-label");
+  const scoreLabel = document.getElementById("score-label");
+  const timerLabel = document.getElementById("timer-label");
   const statusPill = document.getElementById("status-pill");
 
   const startBtn = document.getElementById("start-btn");
@@ -21,101 +26,394 @@
     padding: 16,
   };
 
-  // Phase 1: Level 1 layout (foundation for 6 levels across 20 phases)
-  const LEVEL_1 = {
-    startZone: { x: 28, y: 200, w: 84, h: 100 },
-    goalZone: { x: 688, y: 200, w: 84, h: 100 },
-    playerSpawn: { x: 70, y: 250 },
-    walls: [
-      { x: 185, y: 170, w: 36, h: 160 },
-      { x: 395, y: 205, w: 70, h: 90 },
-      { x: 605, y: 170, w: 36, h: 160 },
-    ],
-    guardRoute: [
-      { x: 315, y: 110 },
-      { x: 540, y: 110 },
-      { x: 540, y: 390 },
-      { x: 315, y: 390 },
-    ],
-  };
+  const BASE_LEVEL_POINTS = 100;
+  const TIME_BONUS_PER_SEC = 5;
+  const LEVEL_ADVANCE_DELAY_MS = 1800;
+
+  // All 6 levels preserving the existing Level 1 layout and stealth mechanics
+  const LEVELS = [
+    {
+      name: "Sector 1: Courtyard",
+      timeLimit: 30,
+      startZone: { x: 28, y: 200, w: 84, h: 100 },
+      goalZone: { x: 688, y: 200, w: 84, h: 100 },
+      playerSpawn: { x: 70, y: 250 },
+      walls: [
+        { x: 185, y: 170, w: 36, h: 160 },
+        { x: 395, y: 205, w: 70, h: 90 },
+        { x: 605, y: 170, w: 36, h: 160 },
+      ],
+      guards: [
+        {
+          speed: 115,
+          visionRange: 215,
+          visionHalfFovDeg: 34,
+          pauseDuration: 0.55,
+          route: [
+            { x: 315, y: 110 },
+            { x: 540, y: 110 },
+            { x: 540, y: 390 },
+            { x: 315, y: 390 },
+          ],
+        },
+      ],
+    },
+    {
+      name: "Sector 2: Twin Corridors",
+      timeLimit: 35,
+      startZone: { x: 28, y: 350, w: 84, h: 100 },
+      goalZone: { x: 688, y: 50, w: 84, h: 100 },
+      playerSpawn: { x: 70, y: 400 },
+      walls: [
+        { x: 170, y: 140, w: 36, h: 260 },
+        { x: 380, y: 170, w: 40, h: 160 },
+        { x: 590, y: 100, w: 36, h: 260 },
+      ],
+      guards: [
+        {
+          speed: 120,
+          visionRange: 205,
+          visionHalfFovDeg: 34,
+          pauseDuration: 0.55,
+          route: [
+            { x: 290, y: 85 },
+            { x: 290, y: 415 },
+          ],
+        },
+        {
+          speed: 120,
+          visionRange: 205,
+          visionHalfFovDeg: 34,
+          pauseDuration: 0.55,
+          route: [
+            { x: 505, y: 415 },
+            { x: 505, y: 85 },
+          ],
+        },
+      ],
+    },
+    {
+      name: "Sector 3: Crosswalk",
+      timeLimit: 40,
+      startZone: { x: 28, y: 200, w: 84, h: 100 },
+      goalZone: { x: 688, y: 200, w: 84, h: 100 },
+      playerSpawn: { x: 70, y: 250 },
+      walls: [
+        { x: 175, y: 120, w: 36, h: 100 },
+        { x: 175, y: 280, w: 36, h: 100 },
+        { x: 385, y: 210, w: 60, h: 80 },
+        { x: 590, y: 120, w: 36, h: 100 },
+        { x: 590, y: 280, w: 36, h: 100 },
+      ],
+      guards: [
+        {
+          speed: 130,
+          visionRange: 205,
+          visionHalfFovDeg: 34,
+          pauseDuration: 0.5,
+          route: [
+            { x: 270, y: 120 },
+            { x: 540, y: 120 },
+          ],
+        },
+        {
+          speed: 130,
+          visionRange: 205,
+          visionHalfFovDeg: 34,
+          pauseDuration: 0.5,
+          route: [
+            { x: 540, y: 380 },
+            { x: 270, y: 380 },
+          ],
+        },
+      ],
+    },
+    {
+      name: "Sector 4: Security Plaza",
+      timeLimit: 45,
+      startZone: { x: 28, y: 45, w: 84, h: 95 },
+      goalZone: { x: 688, y: 360, w: 84, h: 95 },
+      playerSpawn: { x: 70, y: 92 },
+      walls: [
+        { x: 225, y: 155, w: 60, h: 190 },
+        { x: 385, y: 40, w: 34, h: 145 },
+        { x: 385, y: 315, w: 34, h: 145 },
+        { x: 515, y: 155, w: 60, h: 190 },
+      ],
+      guards: [
+        {
+          speed: 125,
+          visionRange: 200,
+          visionHalfFovDeg: 34,
+          pauseDuration: 0.5,
+          route: [
+            { x: 165, y: 95 },
+            { x: 335, y: 95 },
+            { x: 335, y: 405 },
+            { x: 165, y: 405 },
+          ],
+        },
+        {
+          speed: 125,
+          visionRange: 200,
+          visionHalfFovDeg: 34,
+          pauseDuration: 0.5,
+          route: [
+            { x: 635, y: 405 },
+            { x: 465, y: 405 },
+            { x: 465, y: 95 },
+            { x: 635, y: 95 },
+          ],
+        },
+      ],
+    },
+    {
+      name: "Sector 5: The Vault",
+      timeLimit: 50,
+      startZone: { x: 28, y: 200, w: 80, h: 100 },
+      goalZone: { x: 692, y: 200, w: 80, h: 100 },
+      playerSpawn: { x: 68, y: 250 },
+      walls: [
+        { x: 170, y: 110, w: 34, h: 110 },
+        { x: 170, y: 280, w: 34, h: 110 },
+        { x: 350, y: 185, w: 100, h: 130 },
+        { x: 596, y: 110, w: 34, h: 110 },
+        { x: 596, y: 280, w: 34, h: 110 },
+      ],
+      guards: [
+        {
+          speed: 135,
+          visionRange: 195,
+          visionHalfFovDeg: 33,
+          pauseDuration: 0.45,
+          route: [
+            { x: 265, y: 95 },
+            { x: 535, y: 95 },
+          ],
+        },
+        {
+          speed: 135,
+          visionRange: 195,
+          visionHalfFovDeg: 33,
+          pauseDuration: 0.45,
+          route: [
+            { x: 535, y: 405 },
+            { x: 265, y: 405 },
+          ],
+        },
+        {
+          speed: 120,
+          visionRange: 185,
+          visionHalfFovDeg: 33,
+          pauseDuration: 0.5,
+          route: [
+            { x: 520, y: 150 },
+            { x: 520, y: 350 },
+          ],
+        },
+      ],
+    },
+    {
+      name: "Sector 6: Final Extraction",
+      timeLimit: 55,
+      startZone: { x: 28, y: 360, w: 80, h: 95 },
+      goalZone: { x: 692, y: 45, w: 80, h: 95 },
+      playerSpawn: { x: 68, y: 407 },
+      walls: [
+        { x: 185, y: 200, w: 46, h: 140 },
+        { x: 377, y: 95, w: 46, h: 115 },
+        { x: 377, y: 290, w: 46, h: 115 },
+        { x: 569, y: 160, w: 46, h: 140 },
+      ],
+      guards: [
+        {
+          speed: 135,
+          visionRange: 195,
+          visionHalfFovDeg: 33,
+          pauseDuration: 0.45,
+          route: [
+            { x: 295, y: 85 },
+            { x: 295, y: 415 },
+          ],
+        },
+        {
+          speed: 130,
+          visionRange: 190,
+          visionHalfFovDeg: 32,
+          pauseDuration: 0.45,
+          route: [
+            { x: 260, y: 250 },
+            { x: 540, y: 250 },
+          ],
+        },
+        {
+          speed: 135,
+          visionRange: 195,
+          visionHalfFovDeg: 33,
+          pauseDuration: 0.45,
+          route: [
+            { x: 505, y: 415 },
+            { x: 505, y: 85 },
+          ],
+        },
+      ],
+    },
+  ];
 
   const keys = new Set();
 
-  let gameState = "start"; // "start" | "playing" | "caught" | "won"
+  // "start" | "playing" | "level_complete" | "caught" | "timeout" | "won"
+  let gameState = "start";
   let lastTimestamp = 0;
 
-  let player = null;
-  let guard = null;
+  let currentLevelIndex = 0;
+  let score = 0;
+  let timeRemaining = LEVELS[0].timeLimit;
+  let nextLevelTimeoutId = null;
 
-  function createPlayer() {
+  let player = null;
+  let guards = [];
+
+  function getCurrentLevel() {
+    return LEVELS[currentLevelIndex];
+  }
+
+  function createPlayer(level) {
     return {
-      x: LEVEL_1.playerSpawn.x,
-      y: LEVEL_1.playerSpawn.y,
+      x: level.playerSpawn.x,
+      y: level.playerSpawn.y,
       radius: 13,
       speed: 210,
       angle: 0,
     };
   }
 
-  function createGuard() {
-    const startPt = LEVEL_1.guardRoute[0];
-    const nextPt = LEVEL_1.guardRoute[1];
+  function createGuard(config) {
+    const startPt = config.route[0];
+    const nextPt = config.route[1];
     const initialAngle = Math.atan2(nextPt.y - startPt.y, nextPt.x - startPt.x);
 
     return {
       x: startPt.x,
       y: startPt.y,
       radius: 15,
-      speed: 115,
+      speed: config.speed,
       angle: initialAngle,
       targetAngle: initialAngle,
       waypointIndex: 1,
       pauseTimer: 0,
-      pauseDuration: 0.55,
-      visionRange: 215,
-      visionHalfFov: (34 * Math.PI) / 180,
-      route: LEVEL_1.guardRoute,
+      pauseDuration: config.pauseDuration,
+      visionRange: config.visionRange,
+      visionHalfFov: (config.visionHalfFovDeg * Math.PI) / 180,
+      route: config.route,
     };
   }
 
-  function resetEntities() {
-    player = createPlayer();
-    guard = createGuard();
+  function clearScheduledAdvance() {
+    if (nextLevelTimeoutId !== null) {
+      clearTimeout(nextLevelTimeoutId);
+      nextLevelTimeoutId = null;
+    }
+  }
+
+  function loadLevel(index) {
+    currentLevelIndex = index;
+    const level = getCurrentLevel();
+    player = createPlayer(level);
+    guards = level.guards.map(createGuard);
+    timeRemaining = level.timeLimit;
+    updateHud();
+  }
+
+  function updateHud() {
+    levelLabel.textContent = `${currentLevelIndex + 1} / ${LEVELS.length}`;
+    scoreLabel.textContent = String(score);
+
+    const displaySeconds = Math.max(0, Math.ceil(timeRemaining));
+    timerLabel.textContent = `${displaySeconds}s`;
+    timerLabel.classList.toggle("timer-low", displaySeconds <= 10 && gameState === "playing");
   }
 
   function setStatus(state, text, pillClass) {
     gameState = state;
     statusPill.textContent = text;
     statusPill.className = `status-pill ${pillClass}`;
+    updateHud();
   }
 
-  function startGame() {
-    resetEntities();
+  function startNewGame() {
+    clearScheduledAdvance();
+    keys.clear();
+    score = 0;
+    loadLevel(0);
     startOverlay.classList.add("hidden");
     resultOverlay.classList.add("hidden");
     setStatus("playing", "INFILTRATING", "status-active");
   }
 
-  function endGame(didWin) {
-    if (didWin) {
-      setStatus("won", "CLEARED", "status-won");
-      resultKicker.textContent = "MISSION COMPLETE";
+  function advanceToNextLevel() {
+    nextLevelTimeoutId = null;
+    if (currentLevelIndex + 1 >= LEVELS.length) return;
+
+    keys.clear();
+    loadLevel(currentLevelIndex + 1);
+    resultOverlay.classList.add("hidden");
+    setStatus("playing", "INFILTRATING", "status-active");
+  }
+
+  function triggerGameOver(reason) {
+    clearScheduledAdvance();
+    const isTimeout = reason === "timeout";
+
+    setStatus(reason, isTimeout ? "TIME UP" : "DETECTED", "status-caught");
+    resultKicker.textContent = isTimeout ? "TIME EXPIRED" : "ALERT TRIGGERED";
+    resultKicker.className = "overlay-kicker danger";
+    resultTitle.textContent = "Game Over";
+    resultDesc.textContent = isTimeout
+      ? `Time ran out on Level ${currentLevelIndex + 1} before reaching the extraction zone.`
+      : `Spotted by a guard on Level ${currentLevelIndex + 1}. Wait behind cover until they turn away.`;
+
+    resultScore.textContent = `Final Score: ${score}`;
+    resultScore.classList.remove("hidden");
+    resultRestartBtn.textContent = "Restart Game";
+    resultRestartBtn.classList.remove("hidden");
+    resultOverlay.classList.remove("hidden");
+  }
+
+  function handleLevelCompleted() {
+    clearScheduledAdvance();
+
+    const timeBonus = Math.max(0, Math.ceil(timeRemaining)) * TIME_BONUS_PER_SEC;
+    const pointsEarned = BASE_LEVEL_POINTS + timeBonus;
+    score += pointsEarned;
+
+    const isFinalLevel = currentLevelIndex === LEVELS.length - 1;
+
+    if (isFinalLevel) {
+      setStatus("won", "VICTORY", "status-won");
+      resultKicker.textContent = `ALL ${LEVELS.length} LEVELS CLEARED`;
       resultKicker.className = "overlay-kicker success";
-      resultTitle.textContent = "Sector Cleared!";
-      resultDesc.textContent =
-        "You read the guard's patrol pattern and reached the extraction zone undetected.";
+      resultTitle.textContent = "Congratulations!";
+      resultDesc.textContent = `You completed all ${LEVELS.length} stealth sectors! (+${pointsEarned} pts on Level ${currentLevelIndex + 1})`;
+      resultScore.textContent = `Final Score: ${score}`;
+      resultScore.classList.remove("hidden");
       resultRestartBtn.textContent = "Play Again";
-    } else {
-      setStatus("caught", "DETECTED", "status-caught");
-      resultKicker.textContent = "ALERT TRIGGERED";
-      resultKicker.className = "overlay-kicker danger";
-      resultTitle.textContent = "Spotted by Guard!";
-      resultDesc.textContent =
-        "Wait behind cover, watch the vision cone, and cross only when the guard turns away.";
-      resultRestartBtn.textContent = "Restart Level";
+      resultRestartBtn.classList.remove("hidden");
+      resultOverlay.classList.remove("hidden");
+      return;
     }
 
+    setStatus("level_complete", "CLEARED", "status-won");
+    resultKicker.textContent = `LEVEL ${currentLevelIndex + 1} OF ${LEVELS.length}`;
+    resultKicker.className = "overlay-kicker success";
+    resultTitle.textContent = "Level Completed!";
+    resultDesc.textContent = `Earned +${pointsEarned} pts (${BASE_LEVEL_POINTS} base + ${timeBonus} time bonus). Proceeding to Level ${currentLevelIndex + 2}...`;
+    resultScore.textContent = `Total Score: ${score}`;
+    resultScore.classList.remove("hidden");
+    resultRestartBtn.classList.add("hidden");
     resultOverlay.classList.remove("hidden");
+
+    nextLevelTimeoutId = setTimeout(advanceToNextLevel, LEVEL_ADVANCE_DELAY_MS);
   }
 
   function normalizeAngle(angle) {
@@ -145,12 +443,11 @@
       circle.x += (dx / dist) * overlap;
       circle.y += (dy / dist) * overlap;
     } else {
-      // Fallback if center is inside rect
       circle.x -= circle.radius;
     }
   }
 
-  function updatePlayer(dt) {
+  function updatePlayer(dt, level) {
     let moveX = 0;
     let moveY = 0;
 
@@ -169,7 +466,6 @@
       player.angle = Math.atan2(moveY, moveX);
     }
 
-    // Clamp to arena walls
     const minX = ARENA.padding + player.radius;
     const maxX = ARENA.width - ARENA.padding - player.radius;
     const minY = ARENA.padding + player.radius;
@@ -178,12 +474,12 @@
     player.x = Math.max(minX, Math.min(maxX, player.x));
     player.y = Math.max(minY, Math.min(maxY, player.y));
 
-    for (const wall of LEVEL_1.walls) {
+    for (const wall of level.walls) {
       resolveCircleRect(player, wall);
     }
   }
 
-  function updateGuard(dt) {
+  function updateGuard(guard, dt) {
     if (guard.pauseTimer > 0) {
       guard.pauseTimer -= dt;
       guard.angle = lerpAngle(guard.angle, guard.targetAngle, 5.5 * dt);
@@ -245,12 +541,11 @@
     return tMin >= 0 && tMin <= maxDist ? tMin : null;
   }
 
-  function castVisionRay(angle) {
+  function castVisionRay(guard, angle, level) {
     const dx = Math.cos(angle);
     const dy = Math.sin(angle);
     let closest = guard.visionRange;
 
-    // Clip against arena boundary
     const minX = ARENA.padding;
     const maxX = ARENA.width - ARENA.padding;
     const minY = ARENA.padding;
@@ -261,7 +556,7 @@
     if (dy > 1e-6) closest = Math.min(closest, (maxY - guard.y) / dy);
     if (dy < -1e-6) closest = Math.min(closest, (minY - guard.y) / dy);
 
-    for (const wall of LEVEL_1.walls) {
+    for (const wall of level.walls) {
       const hit = rayRectHit(guard.x, guard.y, dx, dy, wall, closest);
       if (hit !== null && hit < closest) {
         closest = hit;
@@ -274,7 +569,7 @@
     };
   }
 
-  function hasLineOfSight(ax, ay, bx, by) {
+  function hasLineOfSight(ax, ay, bx, by, level) {
     const dx = bx - ax;
     const dy = by - ay;
     const dist = Math.hypot(dx, dy);
@@ -283,14 +578,14 @@
     const ndx = dx / dist;
     const ndy = dy / dist;
 
-    for (const wall of LEVEL_1.walls) {
+    for (const wall of level.walls) {
       const hit = rayRectHit(ax, ay, ndx, ndy, wall, dist);
       if (hit !== null) return false;
     }
     return true;
   }
 
-  function isPlayerDetected() {
+  function isGuardDetectingPlayer(guard, level) {
     const dx = player.x - guard.x;
     const dy = player.y - guard.y;
     const dist = Math.hypot(dx, dy);
@@ -309,11 +604,15 @@
       return false;
     }
 
-    return hasLineOfSight(guard.x, guard.y, player.x, player.y);
+    return hasLineOfSight(guard.x, guard.y, player.x, player.y, level);
   }
 
-  function isPlayerInGoal() {
-    const g = LEVEL_1.goalZone;
+  function isPlayerDetected(level) {
+    return guards.some((guard) => isGuardDetectingPlayer(guard, level));
+  }
+
+  function isPlayerInGoal(level) {
+    const g = level.goalZone;
     return (
       player.x >= g.x + player.radius * 0.4 &&
       player.x <= g.x + g.w - player.radius * 0.4 &&
@@ -325,16 +624,28 @@
   function update(dt) {
     if (gameState !== "playing") return;
 
-    updatePlayer(dt);
-    updateGuard(dt);
+    const level = getCurrentLevel();
 
-    if (isPlayerDetected()) {
-      endGame(false);
+    timeRemaining = Math.max(0, timeRemaining - dt);
+    updateHud();
+
+    if (timeRemaining <= 0) {
+      triggerGameOver("timeout");
       return;
     }
 
-    if (isPlayerInGoal()) {
-      endGame(true);
+    updatePlayer(dt, level);
+    for (const guard of guards) {
+      updateGuard(guard, dt);
+    }
+
+    if (isPlayerDetected(level)) {
+      triggerGameOver("caught");
+      return;
+    }
+
+    if (isPlayerInGoal(level)) {
+      handleLevelCompleted();
     }
   }
 
@@ -372,8 +683,8 @@
     ctx.fillText(label, zone.x + zone.w / 2, zone.y + zone.h / 2);
   }
 
-  function drawWalls() {
-    for (const wall of LEVEL_1.walls) {
+  function drawWalls(level) {
+    for (const wall of level.walls) {
       ctx.fillStyle = "#1e293b";
       ctx.fillRect(wall.x, wall.y, wall.w, wall.h);
 
@@ -383,7 +694,7 @@
     }
   }
 
-  function drawPatrolRoute() {
+  function drawPatrolRoute(guard) {
     const route = guard.route;
     ctx.save();
     ctx.strokeStyle = "rgba(148, 163, 184, 0.45)";
@@ -395,7 +706,9 @@
     for (let i = 1; i < route.length; i++) {
       ctx.lineTo(route[i].x, route[i].y);
     }
-    ctx.closePath();
+    if (route.length > 2) {
+      ctx.closePath();
+    }
     ctx.stroke();
     ctx.restore();
 
@@ -410,7 +723,7 @@
     }
   }
 
-  function drawVisionCone() {
+  function drawVisionCone(guard, level) {
     const rays = 30;
     const startAngle = guard.angle - guard.visionHalfFov;
     const endAngle = guard.angle + guard.visionHalfFov;
@@ -421,7 +734,7 @@
 
     for (let i = 0; i <= rays; i++) {
       const a = startAngle + ((endAngle - startAngle) * i) / rays;
-      const hit = castVisionRay(a);
+      const hit = castVisionRay(guard, a, level);
       ctx.lineTo(hit.x, hit.y);
     }
 
@@ -458,7 +771,6 @@
     ctx.translate(unit.x, unit.y);
     ctx.rotate(unit.angle);
 
-    // Body
     ctx.beginPath();
     ctx.arc(0, 0, unit.radius, 0, Math.PI * 2);
     ctx.fillStyle = bodyColor;
@@ -467,7 +779,6 @@
     ctx.strokeStyle = ringColor;
     ctx.stroke();
 
-    // Facing visor indicator
     ctx.beginPath();
     ctx.arc(unit.radius * 0.45, 0, unit.radius * 0.28, 0, Math.PI * 2);
     ctx.fillStyle = "#f8fafc";
@@ -477,9 +788,10 @@
   }
 
   function render() {
+    const level = getCurrentLevel();
+
     ctx.clearRect(0, 0, ARENA.width, ARENA.height);
 
-    // Floor & arena border
     ctx.fillStyle = "#0d1520";
     ctx.fillRect(0, 0, ARENA.width, ARENA.height);
 
@@ -495,28 +807,35 @@
     );
 
     drawZone(
-      LEVEL_1.startZone,
+      level.startZone,
       "rgba(56, 189, 248, 0.09)",
       "rgba(56, 189, 248, 0.45)",
       "START"
     );
     drawZone(
-      LEVEL_1.goalZone,
+      level.goalZone,
       "rgba(34, 197, 94, 0.12)",
       "rgba(34, 197, 94, 0.6)",
       "EXIT"
     );
 
-    drawPatrolRoute();
-    drawVisionCone();
-    drawWalls();
+    for (const guard of guards) {
+      drawPatrolRoute(guard);
+    }
+    for (const guard of guards) {
+      drawVisionCone(guard, level);
+    }
+
+    drawWalls(level);
 
     drawUnit(player, "#0284c7", "#7dd3fc");
-    drawUnit(
-      guard,
-      gameState === "caught" ? "#dc2626" : "#d97706",
-      gameState === "caught" ? "#fca5a5" : "#fde68a"
-    );
+    for (const guard of guards) {
+      drawUnit(
+        guard,
+        gameState === "caught" ? "#dc2626" : "#d97706",
+        gameState === "caught" ? "#fca5a5" : "#fde68a"
+      );
+    }
   }
 
   function loop(timestamp) {
@@ -541,12 +860,15 @@
     keys.add(event.code);
 
     if (event.code === "KeyR" && gameState !== "start") {
-      startGame();
+      startNewGame();
     } else if (
       (event.code === "Enter" || event.code === "Space") &&
-      gameState !== "playing"
+      (gameState === "start" ||
+        gameState === "caught" ||
+        gameState === "timeout" ||
+        gameState === "won")
     ) {
-      startGame();
+      startNewGame();
     }
   });
 
@@ -558,11 +880,11 @@
     keys.clear();
   });
 
-  startBtn.addEventListener("click", startGame);
-  restartBtn.addEventListener("click", startGame);
-  resultRestartBtn.addEventListener("click", startGame);
+  startBtn.addEventListener("click", startNewGame);
+  restartBtn.addEventListener("click", startNewGame);
+  resultRestartBtn.addEventListener("click", startNewGame);
 
-  resetEntities();
+  loadLevel(0);
   render();
   requestAnimationFrame(loop);
 })();

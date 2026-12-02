@@ -5,24 +5,26 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>G0329: Guard Pattern Game</title>
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=2" />
 </head>
 
 <body>
   <main class="game-shell">
     <header class="hud">
       <div class="hud-left">
-        <span class="badge">PHASE 1</span>
+        <span class="badge">6 LEVELS</span>
         <h1 class="game-title">G0329: Guard Pattern</h1>
       </div>
 
       <div class="hud-center">
-        <span class="hud-label">Level <strong id="level-label">1 / 6</strong></span>
+        <span class="hud-metric">Level <strong id="level-label">1 / 6</strong></span>
+        <span class="hud-metric hud-score">Score <strong id="score-label">0</strong></span>
+        <span class="hud-metric hud-timer">Time <strong id="timer-label">30s</strong></span>
         <span id="status-pill" class="status-pill status-ready">READY</span>
       </div>
 
       <div class="hud-right">
-        <button id="restart-btn" class="btn btn-secondary" type="button" title="Restart Level (R)">
+        <button id="restart-btn" class="btn btn-secondary" type="button" title="Restart Game (R)">
           Restart
         </button>
       </div>
@@ -34,11 +36,11 @@
       <!-- Start Screen Overlay -->
       <div id="start-overlay" class="overlay">
         <div class="overlay-card">
-          <p class="overlay-kicker">2D STEALTH PROTOTYPE • 6 LEVELS</p>
+          <p class="overlay-kicker">2D STEALTH GAME • 6 LEVELS</p>
           <h2>Guard Pattern Game</h2>
           <p class="overlay-desc">
-            Study the guard's patrol route, wait for them to turn away, and slip into the
-            <strong>EXIT</strong> zone undetected.
+            Study each guard's patrol route, wait for them to turn away, and reach the
+            <strong>EXIT</strong> zone before the timer runs out.
           </p>
 
           <div class="controls-box">
@@ -51,14 +53,15 @@
         </div>
       </div>
 
-      <!-- End / Result Overlay (Caught or Cleared) -->
+      <!-- End / Result Overlay (Level Complete, Game Over, or Congratulations) -->
       <div id="result-overlay" class="overlay hidden">
         <div class="overlay-card">
           <p id="result-kicker" class="overlay-kicker">STATUS</p>
           <h2 id="result-title">Mission Update</h2>
           <p id="result-desc" class="overlay-desc"></p>
+          <p id="result-score" class="result-score hidden"></p>
           <button id="result-restart-btn" class="btn btn-primary" type="button">
-            Restart Level
+            Restart Game
           </button>
         </div>
       </div>
@@ -72,7 +75,7 @@
     </footer>
   </main>
 
-  <script src="game.js"></script>
+  <script src="game.js?v=2"></script>
 </body>
 
 </html>

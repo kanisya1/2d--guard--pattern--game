@@ -72,13 +72,38 @@ body {
   letter-spacing: 0.02em;
 }
 
-.hud-label {
-  font-size: 0.88rem;
+.hud-label,
+.hud-metric {
+  font-size: 0.86rem;
   color: var(--text-muted);
 }
 
-.hud-label strong {
+.hud-metric {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border);
+}
+
+.hud-label strong,
+.hud-metric strong {
   color: var(--text-main);
+  font-variant-numeric: tabular-nums;
+}
+
+.hud-score strong {
+  color: var(--accent-cyan);
+}
+
+.hud-timer strong {
+  color: var(--accent-amber);
+}
+
+.timer-low {
+  color: var(--accent-red) !important;
 }
 
 .status-pill {
@@ -182,6 +207,21 @@ body {
   line-height: 1.5;
   color: var(--text-muted);
   margin-bottom: 18px;
+}
+
+.result-score {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text-main);
+  background: rgba(56, 189, 248, 0.1);
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  border-radius: 8px;
+  padding: 10px 14px;
+  margin-bottom: 18px;
+}
+
+.hidden {
+  display: none !important;
 }
 
 .controls-box {
