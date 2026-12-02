@@ -99,7 +99,27 @@
   // All 6 levels with distinct, learnable patrol patterns and progressive difficulty
   const LEVELS = [
     {
-      name: "Sector 1: Courtyard",
+      name: "Sector 1: Training Area",
+      theme: {
+        floor: "#0d1624",
+        grid: "rgba(56, 189, 248, 0.08)",
+        border: "#334155",
+        wallFill: "#1e293b",
+        wallStroke: "#64748b",
+        wallAccent: "#38bdf8",
+        accent: "#38bdf8",
+        floorStripe: "rgba(56, 189, 248, 0.06)",
+      },
+      decorations: [
+        { type: "lane", x: 112, y: 120, w: 576, h: 48 },
+        { type: "lane", x: 112, y: 332, w: 576, h: 48 },
+        { type: "light", x: 150, y: 80, r: 75, color: "rgba(56, 189, 248, 0.09)" },
+        { type: "light", x: 650, y: 420, r: 75, color: "rgba(56, 189, 248, 0.09)" },
+        { type: "plant", x: 50, y: 50 },
+        { type: "plant", x: 750, y: 450 },
+        { type: "crate", x: 52, y: 432, w: 26, h: 22 },
+        { type: "sign", x: 430, y: 54, text: "TRAINING BAY" },
+      ],
       timeLimit: 30,
       startZone: { x: 28, y: 200, w: 84, h: 100 },
       goalZone: { x: 688, y: 200, w: 84, h: 100 },
@@ -135,7 +155,28 @@
       ],
     },
     {
-      name: "Sector 2: Twin Corridors",
+      name: "Sector 2: Warehouse",
+      theme: {
+        floor: "#17130f",
+        grid: "rgba(245, 158, 11, 0.07)",
+        border: "#57432c",
+        wallFill: "#2a2118",
+        wallStroke: "#b45309",
+        wallAccent: "#f59e0b",
+        accent: "#f59e0b",
+        floorStripe: "rgba(245, 158, 11, 0.06)",
+      },
+      decorations: [
+        { type: "lane", x: 225, y: 50, w: 120, h: 400 },
+        { type: "lane", x: 440, y: 50, w: 120, h: 400 },
+        { type: "light", x: 290, y: 250, r: 85, color: "rgba(251, 191, 36, 0.08)" },
+        { type: "light", x: 505, y: 250, r: 85, color: "rgba(251, 191, 36, 0.08)" },
+        { type: "crate", x: 44, y: 44, w: 28, h: 24 },
+        { type: "crate", x: 76, y: 44, w: 24, h: 24 },
+        { type: "crate", x: 726, y: 430, w: 28, h: 24 },
+        { type: "crate", x: 694, y: 434, w: 26, h: 20 },
+        { type: "sign", x: 400, y: 44, text: "CARGO BAY 02" },
+      ],
       timeLimit: 35,
       startZone: { x: 28, y: 350, w: 84, h: 100 },
       goalZone: { x: 688, y: 50, w: 84, h: 100 },
@@ -181,7 +222,27 @@
       ],
     },
     {
-      name: "Sector 3: Crosswalk",
+      name: "Sector 3: Laboratory",
+      theme: {
+        floor: "#0a191e",
+        grid: "rgba(45, 212, 191, 0.08)",
+        border: "#1e4b52",
+        wallFill: "#132c33",
+        wallStroke: "#2dd4bf",
+        wallAccent: "#5eead4",
+        accent: "#2dd4bf",
+        floorStripe: "rgba(45, 212, 191, 0.06)",
+      },
+      decorations: [
+        { type: "lane", x: 220, y: 100, w: 360, h: 300 },
+        { type: "light", x: 415, y: 95, r: 80, color: "rgba(45, 212, 191, 0.09)" },
+        { type: "light", x: 415, y: 405, r: 80, color: "rgba(45, 212, 191, 0.09)" },
+        { type: "computer", x: 46, y: 44, w: 34, h: 18 },
+        { type: "computer", x: 720, y: 438, w: 34, h: 18 },
+        { type: "plant", x: 52, y: 446 },
+        { type: "plant", x: 748, y: 54 },
+        { type: "sign", x: 415, y: 46, text: "BIO LAB" },
+      ],
       timeLimit: 40,
       startZone: { x: 28, y: 200, w: 84, h: 100 },
       goalZone: { x: 688, y: 200, w: 84, h: 100 },
@@ -232,7 +293,27 @@
       ],
     },
     {
-      name: "Sector 4: Security Plaza",
+      name: "Sector 4: Security Facility",
+      theme: {
+        floor: "#101423",
+        grid: "rgba(129, 140, 248, 0.08)",
+        border: "#3b426b",
+        wallFill: "#1b2238",
+        wallStroke: "#6366f1",
+        wallAccent: "#818cf8",
+        accent: "#818cf8",
+        floorStripe: "rgba(99, 102, 241, 0.07)",
+      },
+      decorations: [
+        { type: "lane", x: 145, y: 215, w: 510, h: 70 },
+        { type: "light", x: 255, y: 250, r: 85, color: "rgba(129, 140, 248, 0.09)" },
+        { type: "light", x: 545, y: 250, r: 85, color: "rgba(129, 140, 248, 0.09)" },
+        { type: "computer", x: 46, y: 438, w: 36, h: 18 },
+        { type: "computer", x: 382, y: 192, w: 36, h: 14 },
+        { type: "crate", x: 726, y: 44, w: 28, h: 22 },
+        { type: "sign", x: 255, y: 44, text: "RESTRICTED" },
+        { type: "sign", x: 545, y: 456, text: "CHECKPOINT" },
+      ],
       timeLimit: 45,
       startZone: { x: 28, y: 45, w: 84, h: 95 },
       goalZone: { x: 688, y: 360, w: 84, h: 95 },
@@ -285,7 +366,27 @@
       ],
     },
     {
-      name: "Sector 5: The Vault",
+      name: "Sector 5: Night Base",
+      theme: {
+        floor: "#080d19",
+        grid: "rgba(96, 165, 250, 0.06)",
+        border: "#253659",
+        wallFill: "#121b2e",
+        wallStroke: "#3b82f6",
+        wallAccent: "#60a5fa",
+        accent: "#60a5fa",
+        floorStripe: "rgba(59, 130, 246, 0.06)",
+      },
+      decorations: [
+        { type: "lane", x: 215, y: 65, w: 370, h: 75 },
+        { type: "lane", x: 215, y: 360, w: 370, h: 75 },
+        { type: "light", x: 265, y: 250, r: 80, color: "rgba(96, 165, 250, 0.09)" },
+        { type: "light", x: 535, y: 250, r: 80, color: "rgba(96, 165, 250, 0.09)" },
+        { type: "crate", x: 46, y: 44, w: 26, h: 22 },
+        { type: "crate", x: 726, y: 44, w: 26, h: 22 },
+        { type: "computer", x: 720, y: 440, w: 34, h: 18 },
+        { type: "sign", x: 400, y: 46, text: "NIGHT OPS" },
+      ],
       timeLimit: 50,
       startZone: { x: 28, y: 200, w: 80, h: 100 },
       goalZone: { x: 692, y: 200, w: 80, h: 100 },
@@ -348,7 +449,27 @@
       ],
     },
     {
-      name: "Sector 6: Final Extraction",
+      name: "Sector 6: Final Headquarters",
+      theme: {
+        floor: "#170e17",
+        grid: "rgba(244, 63, 94, 0.07)",
+        border: "#5c243a",
+        wallFill: "#261626",
+        wallStroke: "#e11d48",
+        wallAccent: "#fb7185",
+        accent: "#fb7185",
+        floorStripe: "rgba(244, 63, 94, 0.06)",
+      },
+      decorations: [
+        { type: "lane", x: 235, y: 215, w: 330, h: 70 },
+        { type: "light", x: 400, y: 250, r: 95, color: "rgba(244, 63, 94, 0.09)" },
+        { type: "light", x: 645, y: 95, r: 75, color: "rgba(34, 197, 94, 0.08)" },
+        { type: "computer", x: 46, y: 44, w: 36, h: 18 },
+        { type: "computer", x: 88, y: 44, w: 36, h: 18 },
+        { type: "plant", x: 748, y: 448 },
+        { type: "crate", x: 46, y: 310, w: 24, h: 22 },
+        { type: "sign", x: 400, y: 46, text: "COMMAND HQ" },
+      ],
       timeLimit: 55,
       startZone: { x: 28, y: 360, w: 80, h: 95 },
       goalZone: { x: 692, y: 45, w: 80, h: 95 },
@@ -1098,7 +1219,7 @@
           <span>Level ${idx + 1}</span>
           ${tagHtml}
         </div>
-        <div class="level-card-title">${lvl.name.replace(/^Sector \d+:\s*/, "")}</div>
+        <div class="level-card-title"><i class="level-card-theme" style="background:${lvl.theme ? lvl.theme.accent : "#38bdf8"}"></i>${lvl.name.replace(/^Sector \d+:\s*/, "")}</div>
         <div class="level-card-meta">${guardLabel} • ${lvl.timeLimit}s</div>
       `;
 
@@ -1735,8 +1856,13 @@
     }
   }
 
-  function drawGrid() {
-    ctx.strokeStyle = "rgba(148, 163, 184, 0.06)";
+  function drawFloor(level) {
+    const theme = level.theme || {};
+    ctx.fillStyle = theme.floor || "#0d1520";
+    ctx.fillRect(0, 0, ARENA.width, ARENA.height);
+
+    // Subtle floor grid tailored to the current level environment
+    ctx.strokeStyle = theme.grid || "rgba(148, 163, 184, 0.06)";
     ctx.lineWidth = 1;
 
     const step = 40;
@@ -1755,26 +1881,145 @@
     }
   }
 
-  function drawZone(zone, fill, stroke, label) {
+  function drawDecorations(level) {
+    const decorations = level.decorations || [];
+    const theme = level.theme || {};
+
+    for (const dec of decorations) {
+      if (dec.type === "lane") {
+        ctx.fillStyle = theme.floorStripe || "rgba(148, 163, 184, 0.05)";
+        ctx.fillRect(dec.x, dec.y, dec.w, dec.h);
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.04)";
+        ctx.lineWidth = 1;
+        ctx.strokeRect(dec.x, dec.y, dec.w, dec.h);
+      } else if (dec.type === "light") {
+        const grad = ctx.createRadialGradient(dec.x, dec.y, 4, dec.x, dec.y, dec.r);
+        grad.addColorStop(0, dec.color);
+        grad.addColorStop(1, "rgba(0, 0, 0, 0)");
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(dec.x, dec.y, dec.r, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (dec.type === "crate") {
+        ctx.save();
+        ctx.fillStyle = "rgba(120, 82, 45, 0.55)";
+        ctx.strokeStyle = "rgba(217, 155, 78, 0.55)";
+        ctx.lineWidth = 1.5;
+        ctx.fillRect(dec.x, dec.y, dec.w, dec.h);
+        ctx.strokeRect(dec.x, dec.y, dec.w, dec.h);
+        ctx.beginPath();
+        ctx.moveTo(dec.x, dec.y);
+        ctx.lineTo(dec.x + dec.w, dec.y + dec.h);
+        ctx.moveTo(dec.x + dec.w, dec.y);
+        ctx.lineTo(dec.x, dec.y + dec.h);
+        ctx.strokeStyle = "rgba(217, 155, 78, 0.25)";
+        ctx.stroke();
+        ctx.restore();
+      } else if (dec.type === "plant") {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(dec.x, dec.y, 11, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(22, 101, 52, 0.55)";
+        ctx.fill();
+        ctx.strokeStyle = "rgba(74, 222, 128, 0.45)";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(dec.x, dec.y, 5, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(120, 53, 15, 0.7)";
+        ctx.fill();
+        ctx.restore();
+      } else if (dec.type === "computer") {
+        ctx.save();
+        ctx.fillStyle = "rgba(30, 41, 59, 0.85)";
+        ctx.strokeStyle = "rgba(100, 116, 139, 0.65)";
+        ctx.lineWidth = 1.4;
+        ctx.fillRect(dec.x, dec.y, dec.w, dec.h);
+        ctx.strokeRect(dec.x, dec.y, dec.w, dec.h);
+
+        ctx.fillStyle = theme.accent || "#38bdf8";
+        ctx.fillRect(dec.x + 4, dec.y + 3, dec.w - 8, 4);
+        ctx.fillStyle = "rgba(226, 232, 240, 0.35)";
+        ctx.fillRect(dec.x + 6, dec.y + 10, dec.w - 12, 3);
+        ctx.restore();
+      } else if (dec.type === "sign") {
+        ctx.save();
+        ctx.font = "700 10px Segoe UI, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        const padX = 8;
+        const textW = ctx.measureText(dec.text).width + padX * 2;
+        ctx.fillStyle = "rgba(15, 23, 34, 0.65)";
+        ctx.strokeStyle = "rgba(148, 163, 184, 0.32)";
+        ctx.lineWidth = 1;
+        ctx.fillRect(dec.x - textW / 2, dec.y - 9, textW, 18);
+        ctx.strokeRect(dec.x - textW / 2, dec.y - 9, textW, 18);
+        ctx.fillStyle = "rgba(226, 232, 240, 0.68)";
+        ctx.fillText(dec.text, dec.x, dec.y + 0.5);
+        ctx.restore();
+      }
+    }
+  }
+
+  function drawZone(zone, fill, stroke, label, isEntrance = false) {
+    ctx.save();
     ctx.fillStyle = fill;
     ctx.strokeStyle = stroke;
     ctx.lineWidth = 2;
     ctx.fillRect(zone.x, zone.y, zone.w, zone.h);
     ctx.strokeRect(zone.x, zone.y, zone.w, zone.h);
 
+    // Corner framing brackets for clear entrance/exit visibility
+    const c = 8;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(zone.x, zone.y + c);
+    ctx.lineTo(zone.x, zone.y);
+    ctx.lineTo(zone.x + c, zone.y);
+    ctx.moveTo(zone.x + zone.w - c, zone.y);
+    ctx.lineTo(zone.x + zone.w, zone.y);
+    ctx.lineTo(zone.x + zone.w, zone.y + c);
+    ctx.moveTo(zone.x, zone.y + zone.h - c);
+    ctx.lineTo(zone.x, zone.y + zone.h);
+    ctx.lineTo(zone.x + c, zone.y + zone.h);
+    ctx.moveTo(zone.x + zone.w - c, zone.y + zone.h);
+    ctx.lineTo(zone.x + zone.w, zone.y + zone.h);
+    ctx.lineTo(zone.x + zone.w, zone.y + zone.h - c);
+    ctx.stroke();
+
     ctx.fillStyle = stroke;
     ctx.font = "700 12px Segoe UI, sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(label, zone.x + zone.w / 2, zone.y + zone.h / 2);
+    ctx.fillText(label, zone.x + zone.w / 2, zone.y + zone.h / 2 - (isEntrance ? 7 : 0));
+
+    if (isEntrance) {
+      ctx.font = "700 10px Segoe UI, sans-serif";
+      ctx.fillText("IN →", zone.x + zone.w / 2, zone.y + zone.h / 2 + 10);
+    }
+    ctx.restore();
   }
 
   function drawWalls(level) {
+    const theme = level.theme || {};
+    const wallFill = theme.wallFill || "#1e293b";
+    const wallStroke = theme.wallStroke || "#475569";
+
     for (const wall of level.walls) {
-      ctx.fillStyle = "#1e293b";
+      // Soft drop shadow so obstacles stand out clearly from the floor
+      ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
+      ctx.fillRect(wall.x + 4, wall.y + 4, wall.w, wall.h);
+
+      ctx.fillStyle = wallFill;
       ctx.fillRect(wall.x, wall.y, wall.w, wall.h);
 
-      ctx.strokeStyle = "#475569";
+      // Subtle inner highlight bevel
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.12)";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(wall.x + 2, wall.y + 2, wall.w - 4, wall.h - 4);
+
+      ctx.strokeStyle = wallStroke;
       ctx.lineWidth = 2;
       ctx.strokeRect(wall.x, wall.y, wall.w, wall.h);
     }
@@ -2024,11 +2269,18 @@
 
   function drawCollectibles() {
     const bob = Math.sin(animTime * 4) * 2;
+    const haloPulse = 0.5 + 0.5 * Math.sin(animTime * 5);
 
     for (const coin of levelCoins) {
       if (coin.collected) continue;
       ctx.save();
       ctx.translate(coin.x, coin.y + bob);
+
+      ctx.beginPath();
+      ctx.arc(0, 0, coin.radius + 4 + haloPulse * 2, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(250, 204, 21, 0.14)";
+      ctx.fill();
+
       ctx.beginPath();
       ctx.arc(0, 0, coin.radius, 0, Math.PI * 2);
       ctx.fillStyle = "#facc15";
@@ -2120,15 +2372,14 @@
 
   function render() {
     const level = getCurrentLevel();
+    const theme = level.theme || {};
 
     ctx.clearRect(0, 0, ARENA.width, ARENA.height);
 
-    ctx.fillStyle = "#0d1520";
-    ctx.fillRect(0, 0, ARENA.width, ARENA.height);
+    drawFloor(level);
+    drawDecorations(level);
 
-    drawGrid();
-
-    ctx.strokeStyle = "#334155";
+    ctx.strokeStyle = theme.border || "#334155";
     ctx.lineWidth = 3;
     ctx.strokeRect(
       ARENA.padding,
@@ -2139,9 +2390,10 @@
 
     drawZone(
       level.startZone,
-      "rgba(56, 189, 248, 0.09)",
-      "rgba(56, 189, 248, 0.45)",
-      "START"
+      "rgba(56, 189, 248, 0.11)",
+      "rgba(56, 189, 248, 0.58)",
+      "START",
+      true
     );
 
     if (!doorUnlocked) {
