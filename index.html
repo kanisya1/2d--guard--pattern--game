@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>G0329: Guard Pattern Game</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+  <main class="game-shell">
+    <header class="hud">
+      <div class="hud-left">
+        <span class="badge">PHASE 1</span>
+        <h1 class="game-title">G0329: Guard Pattern</h1>
+      </div>
+
+      <div class="hud-center">
+        <span class="hud-label">Level <strong id="level-label">1 / 6</strong></span>
+        <span id="status-pill" class="status-pill status-ready">READY</span>
+      </div>
+
+      <div class="hud-right">
+        <button id="restart-btn" class="btn btn-secondary" type="button" title="Restart Level (R)">
+          Restart
+        </button>
+      </div>
+    </header>
+
+    <section class="stage-wrapper" aria-label="Game Arena">
+      <canvas id="game-canvas" width="800" height="500"></canvas>
+
+      <!-- Start Screen Overlay -->
+      <div id="start-overlay" class="overlay">
+        <div class="overlay-card">
+          <p class="overlay-kicker">2D STEALTH PROTOTYPE • 6 LEVELS</p>
+          <h2>Guard Pattern Game</h2>
+          <p class="overlay-desc">
+            Study the guard's patrol route, wait for them to turn away, and slip into the
+            <strong>EXIT</strong> zone undetected.
+          </p>
+
+          <div class="controls-box">
+            <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd>
+              Move</div>
+            <div><kbd>R</kbd> Quick Restart</div>
+          </div>
+
+          <button id="start-btn" class="btn btn-primary" type="button">Start Mission</button>
+        </div>
+      </div>
+
+      <!-- End / Result Overlay (Caught or Cleared) -->
+      <div id="result-overlay" class="overlay hidden">
+        <div class="overlay-card">
+          <p id="result-kicker" class="overlay-kicker">STATUS</p>
+          <h2 id="result-title">Mission Update</h2>
+          <p id="result-desc" class="overlay-desc"></p>
+          <button id="result-restart-btn" class="btn btn-primary" type="button">
+            Restart Level
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <footer class="legend">
+      <span><i class="dot dot-player"></i> Operative (You)</span>
+      <span><i class="dot dot-guard"></i> Guard &amp; Vision Cone</span>
+      <span><i class="dot dot-route"></i> Visible Patrol Route</span>
+      <span><i class="dot dot-goal"></i> Extraction Zone</span>
+    </footer>
+  </main>
+
+  <script src="game.js"></script>
+</body>
+
+</html>
