@@ -5,14 +5,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>2D Guard Pattern Game</title>
-  <link rel="stylesheet" href="style.css?v=7" />
+  <link rel="stylesheet" href="style.css?v=8" />
 </head>
 
 <body>
   <main class="game-shell">
     <header class="hud">
       <div class="hud-left">
-        <span class="badge">PHASE 7</span>
+        <span class="badge">PHASE 8</span>
         <div class="title-group">
           <h1 class="game-title">2D Guard Pattern Game</h1>
           <span id="sector-label" class="sector-label">Sector 1: Courtyard</span>
@@ -67,13 +67,37 @@
         <div class="overlay-card menu-card">
           <p class="overlay-kicker">G0329 STEALTH • 6 LEVELS</p>
           <h2>2D Guard Pattern Game</h2>
-          <p class="overlay-desc">
+          <p class="overlay-desc compact-desc">
             Study guard patrol routes, stay out of sight, and reach the
             <strong>EXIT</strong> zone before the countdown runs out.
           </p>
 
+          <div id="menu-progress" class="progress-summary" aria-label="Saved Progress">
+            <div class="progress-stat">
+              <span>Current</span>
+              <strong id="menu-current-level">Level 1</strong>
+            </div>
+            <div class="progress-stat">
+              <span>Unlocked</span>
+              <strong id="menu-unlocked-level">1 / 6</strong>
+            </div>
+            <div class="progress-stat">
+              <span>Completed</span>
+              <strong id="menu-completed-count">0 / 6</strong>
+            </div>
+            <div class="progress-stat">
+              <span>Best Score</span>
+              <strong id="menu-best-score">0</strong>
+            </div>
+            <div class="progress-stat">
+              <span>Total Coins</span>
+              <strong id="menu-total-coins">0</strong>
+            </div>
+          </div>
+
           <div class="menu-actions">
-            <button id="play-btn" class="btn btn-primary btn-block" type="button">Play</button>
+            <button id="continue-btn" class="btn btn-primary btn-block" type="button">Continue Game</button>
+            <button id="play-btn" class="btn btn-secondary btn-block" type="button">New Game</button>
             <button id="levels-btn" class="btn btn-secondary btn-block" type="button">Level Selection</button>
             <button id="settings-btn" class="btn btn-secondary btn-block" type="button">Settings</button>
             <button id="instructions-btn" class="btn btn-secondary btn-block" type="button">Instructions</button>
@@ -86,8 +110,8 @@
         <div class="overlay-card wide-card">
           <p class="overlay-kicker">CHOOSE SECTOR</p>
           <h2>Level Selection</h2>
-          <p class="overlay-desc compact-desc">
-            Select any of the 6 stealth levels to start playing from that sector.
+          <p id="levels-progress-note" class="overlay-desc compact-desc">
+            Unlocked: Level 1 / 6 • Completed: 0 / 6 • Best Score: 0
           </p>
 
           <div id="level-grid" class="level-grid"></div>
@@ -132,7 +156,27 @@
               </div>
               <input id="volume-slider" class="volume-slider" type="range" min="0" max="100" value="70" aria-label="Master Volume" />
             </div>
+
+            <div class="setting-row">
+              <div class="setting-info">
+                <strong>Saved Progress</strong>
+                <span>Clear unlocked levels, best score &amp; coins</span>
+              </div>
+              <button id="reset-progress-btn" class="btn btn-danger-outline" type="button">
+                Reset Progress
+              </button>
+            </div>
+
+            <div id="reset-confirm-box" class="reset-confirm-box hidden" role="alert">
+              <p>Reset all saved levels, best score, and total coins?</p>
+              <div class="reset-confirm-actions">
+                <button id="confirm-reset-btn" class="btn btn-danger" type="button">Yes, Reset</button>
+                <button id="cancel-reset-btn" class="btn btn-secondary" type="button">Cancel</button>
+              </div>
+            </div>
           </div>
+
+          <p id="settings-status-msg" class="settings-status-msg hidden"></p>
 
           <div class="overlay-footer">
             <button id="settings-back-btn" class="btn btn-primary" type="button">Back to Menu</button>
@@ -204,7 +248,7 @@
     </footer>
   </main>
 
-  <script src="game.js?v=7"></script>
+  <script src="game.js?v=8"></script>
 </body>
 
 </html>

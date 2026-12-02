@@ -33,6 +33,7 @@
   const powerupLabel = document.getElementById("powerup-label");
   const statusPill = document.getElementById("status-pill");
 
+  const continueBtn = document.getElementById("continue-btn");
   const playBtn = document.getElementById("play-btn");
   const levelsBtn = document.getElementById("levels-btn");
   const settingsBtn = document.getElementById("settings-btn");
@@ -41,10 +42,22 @@
   const settingsBackBtn = document.getElementById("settings-back-btn");
   const instructionsBackBtn = document.getElementById("instructions-back-btn");
 
+  const menuCurrentLevelEl = document.getElementById("menu-current-level");
+  const menuUnlockedLevelEl = document.getElementById("menu-unlocked-level");
+  const menuCompletedCountEl = document.getElementById("menu-completed-count");
+  const menuBestScoreEl = document.getElementById("menu-best-score");
+  const menuTotalCoinsEl = document.getElementById("menu-total-coins");
+  const levelsProgressNoteEl = document.getElementById("levels-progress-note");
+
   const settingsSoundBtn = document.getElementById("settings-sound-btn");
   const settingsMusicBtn = document.getElementById("settings-music-btn");
   const volumeSlider = document.getElementById("volume-slider");
   const volumeValue = document.getElementById("volume-value");
+  const resetProgressBtn = document.getElementById("reset-progress-btn");
+  const resetConfirmBox = document.getElementById("reset-confirm-box");
+  const confirmResetBtn = document.getElementById("confirm-reset-btn");
+  const cancelResetBtn = document.getElementById("cancel-reset-btn");
+  const settingsStatusMsg = document.getElementById("settings-status-msg");
 
   const pauseBtn = document.getElementById("pause-btn");
   const soundBtn = document.getElementById("sound-btn");
@@ -81,6 +94,7 @@
   const SPEED_BOOST_DURATION = 6.0;
   const SPEED_BOOST_MULTIPLIER = 1.45;
   const SHIELD_DURATION = 6.0;
+  const STORAGE_KEY = "g0329_guard_pattern_save_v1";
 
   // All 6 levels with distinct, learnable patrol patterns and progressive difficulty
   const LEVELS = [
@@ -446,6 +460,164 @@
 
   let player = null;
   let guards = [];
+  let saveData = null;
+
+  function createDefaultSaveData() {
+    return {
+      highestUnlockedLevel: 0,
+      completedLevels: [],
+      bestScore: 0,
+      totalCoins: 0,
+      settings: {
+        soundEnabled: true,
+        musicEnabled: true,
+        masterVolume: 0.7,
+      },
+    };
+  }
+
+  function sanitizeSaveData(raw) {
+    const defaults = createDefaultSaveData();
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+      return defaults;
+    }
+
+    const maxIdx = LEVELS.length - 1;
+    const unlockedRaw = Number(raw.highestUnlockedLevel);
+    const highestUnlockedLevel = Number.isFinite(unlockedRaw)
+      ? Math.max(0, Math.min(maxIdx, Math.floor(unlockedRaw)))
+      : 0;
+
+    const completedSet = new Set();
+    if (Array.isArray(raw.completedLevels)) {
+      for (const item of raw.completedLevels) {
+        const idx = Number(item);
+        if (Number.isInteger(idx) && idx >= 0 && idx <= maxIdx) {
+          completedSet.add(idx);
+        }
+      }
+    }
+    const completedLevels = Array.from(completedSet).sort((a, b) => a - b);
+
+    const bestScoreRaw = Number(raw.bestScore);
+    const bestScore =
+      Number.isFinite(bestScoreRaw) && bestScoreRaw >= 0
+        ? Math.floor(bestScoreRaw)
+        : 0;
+
+    const totalCoinsRaw = Number(raw.totalCoins);
+    const totalCoins =
+      Number.isFinite(totalCoinsRaw) && totalCoinsRaw >= 0
+        ? Math.floor(totalCoinsRaw)
+        : 0;
+
+    const rawSettings =
+      raw.settings && typeof raw.settings === "object" ? raw.settings : {};
+    const volRaw = Number(rawSettings.masterVolume);
+
+    return {
+      highestUnlockedLevel,
+      completedLevels,
+      bestScore,
+      totalCoins,
+      settings: {
+        soundEnabled:
+          typeof rawSettings.soundEnabled === "boolean"
+            ? rawSettings.soundEnabled
+            : defaults.settings.soundEnabled,
+        musicEnabled:
+          typeof rawSettings.musicEnabled === "boolean"
+            ? rawSettings.musicEnabled
+            : defaults.settings.musicEnabled,
+        masterVolume: Number.isFinite(volRaw)
+          ? Math.max(0, Math.min(1, volRaw))
+          : defaults.settings.masterVolume,
+      },
+    };
+  }
+
+  function applySettingsFromSave() {
+    if (!saveData || !saveData.settings) return;
+    soundEnabled = saveData.settings.soundEnabled;
+    musicEnabled = saveData.settings.musicEnabled;
+    masterVolume = saveData.settings.masterVolume;
+  }
+
+  function loadSavedProgress() {
+    try {
+      if (typeof window.localStorage === "undefined") {
+        saveData = createDefaultSaveData();
+        applySettingsFromSave();
+        return;
+      }
+      const serialized = window.localStorage.getItem(STORAGE_KEY);
+      if (!serialized) {
+        saveData = createDefaultSaveData();
+        applySettingsFromSave();
+        return;
+      }
+      const parsed = JSON.parse(serialized);
+      saveData = sanitizeSaveData(parsed);
+    } catch {
+      saveData = createDefaultSaveData();
+    }
+    applySettingsFromSave();
+  }
+
+  function saveProgress() {
+    if (!saveData) {
+      saveData = createDefaultSaveData();
+    }
+    saveData.settings = {
+      soundEnabled,
+      musicEnabled,
+      masterVolume,
+    };
+
+    try {
+      if (typeof window.localStorage !== "undefined") {
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(saveData));
+      }
+    } catch {
+      // Ignore storage failures (private mode / restricted environment)
+    }
+  }
+
+  function hasSavedProgress() {
+    if (!saveData) return false;
+    return (
+      saveData.highestUnlockedLevel > 0 ||
+      saveData.completedLevels.length > 0 ||
+      saveData.bestScore > 0 ||
+      saveData.totalCoins > 0
+    );
+  }
+
+  function updateProgressUI() {
+    if (!saveData) return;
+
+    const unlockedNum = saveData.highestUnlockedLevel + 1;
+    const completedCount = saveData.completedLevels.length;
+    const canContinue = hasSavedProgress();
+
+    menuCurrentLevelEl.textContent = `Level ${currentLevelIndex + 1}`;
+    menuUnlockedLevelEl.textContent = `${unlockedNum} / ${LEVELS.length}`;
+    menuCompletedCountEl.textContent = `${completedCount} / ${LEVELS.length}`;
+    menuBestScoreEl.textContent = String(saveData.bestScore);
+    menuTotalCoinsEl.textContent = String(saveData.totalCoins);
+
+    levelsProgressNoteEl.textContent = `Unlocked: Level ${unlockedNum} / ${LEVELS.length} • Completed: ${completedCount} / ${LEVELS.length} • Best Score: ${saveData.bestScore}`;
+
+    continueBtn.disabled = !canContinue;
+    continueBtn.textContent = canContinue
+      ? `Continue Game (Level ${unlockedNum})`
+      : "Continue Game (No Save)";
+    continueBtn.classList.toggle("btn-primary", canContinue);
+    continueBtn.classList.toggle("btn-secondary", !canContinue);
+
+    playBtn.classList.toggle("btn-primary", !canContinue);
+    playBtn.classList.toggle("btn-secondary", canContinue);
+  }
 
   function getEffectiveVolume() {
     if (!soundEnabled && !musicEnabled) return 0;
@@ -686,6 +858,7 @@
     soundEnabled = !soundEnabled;
     updateAudioControlsUI();
     applyMasterGain();
+    saveProgress();
 
     if (soundEnabled) {
       playStartSound();
@@ -696,6 +869,7 @@
     hasUserInteracted = true;
     musicEnabled = !musicEnabled;
     updateAudioControlsUI();
+    saveProgress();
 
     if (!musicEnabled) {
       stopBackgroundMusic();
@@ -709,6 +883,7 @@
     masterVolume = Math.max(0, Math.min(1, Number(percentValue) / 100));
     updateAudioControlsUI();
     applyMasterGain();
+    saveProgress();
   }
 
   function getCurrentLevel() {
@@ -899,18 +1074,29 @@
 
   function renderLevelSelectionGrid() {
     levelGrid.innerHTML = "";
+    const completedSet = new Set(saveData ? saveData.completedLevels : []);
+    const highestIdx = saveData ? saveData.highestUnlockedLevel : 0;
+
     LEVELS.forEach((lvl, idx) => {
       const card = document.createElement("button");
       card.type = "button";
-      card.className = `level-card${idx === selectedLevelIndex ? " is-current" : ""}`;
+      const isCompleted = completedSet.has(idx);
+      const isHighest = idx === highestIdx;
+
+      card.className = `level-card${isHighest ? " is-current" : ""}${isCompleted ? " is-completed" : ""}`;
       const guardLabel = lvl.guards.length === 1 ? "1 Guard" : `${lvl.guards.length} Guards`;
-      const currentTag =
-        idx === selectedLevelIndex ? '<span class="level-card-tag">CURRENT</span>' : "";
+
+      let tagHtml = "";
+      if (isCompleted) {
+        tagHtml = '<span class="level-card-tag tag-done">CLEARED</span>';
+      } else if (isHighest) {
+        tagHtml = '<span class="level-card-tag">CURRENT</span>';
+      }
 
       card.innerHTML = `
         <div class="level-card-head">
           <span>Level ${idx + 1}</span>
-          ${currentTag}
+          ${tagHtml}
         </div>
         <div class="level-card-title">${lvl.name.replace(/^Sector \d+:\s*/, "")}</div>
         <div class="level-card-meta">${guardLabel} • ${lvl.timeLimit}s</div>
@@ -923,6 +1109,7 @@
 
       levelGrid.appendChild(card);
     });
+    updateProgressUI();
   }
 
   function showMainMenu() {
@@ -933,9 +1120,10 @@
     coinsCollected = 0;
     lives = STARTING_LIVES;
     health = MAX_HEALTH;
-    selectedLevelIndex = 0;
-    loadLevel(0);
+    selectedLevelIndex = saveData ? saveData.highestUnlockedLevel : 0;
+    loadLevel(selectedLevelIndex);
     hideAllOverlays();
+    updateProgressUI();
     mainMenuOverlay.classList.remove("hidden");
     setStatus("menu", "MENU", "status-ready");
   }
@@ -961,8 +1149,39 @@
     startBackgroundMusic();
   }
 
+  function continueSavedGame() {
+    hasUserInteracted = true;
+    loadSavedProgress();
+    updateAudioControlsUI();
+    applyMasterGain();
+    const targetLevel = saveData ? saveData.highestUnlockedLevel : 0;
+    startGameAtLevel(targetLevel);
+  }
+
   function startNewGame() {
     startGameAtLevel(0);
+  }
+
+  function resetSavedProgress() {
+    hasUserInteracted = true;
+    saveData = {
+      highestUnlockedLevel: 0,
+      completedLevels: [],
+      bestScore: 0,
+      totalCoins: 0,
+      settings: {
+        soundEnabled,
+        musicEnabled,
+        masterVolume,
+      },
+    };
+    saveProgress();
+    selectedLevelIndex = 0;
+    loadLevel(0);
+    updateProgressUI();
+    resetConfirmBox.classList.add("hidden");
+    settingsStatusMsg.textContent = "Saved progress has been reset.";
+    settingsStatusMsg.classList.remove("hidden");
   }
 
   function pauseGame() {
@@ -1026,7 +1245,13 @@
       ? `Time ran out on Level ${currentLevelIndex + 1} before reaching the extraction zone.`
       : `You lost all ${STARTING_LIVES} lives on Level ${currentLevelIndex + 1}. Study guard patterns and use cover.`;
 
-    resultScore.textContent = `Final Score: ${score}`;
+    if (score > saveData.bestScore) {
+      saveData.bestScore = score;
+    }
+    saveProgress();
+    updateProgressUI();
+
+    resultScore.textContent = `Final Score: ${score} • Best Score: ${saveData.bestScore}`;
     resultScore.classList.remove("hidden");
     resultRestartBtn.textContent = "Retry";
     resultRestartBtn.classList.remove("hidden");
@@ -1082,6 +1307,19 @@
     lastPointsEarned = pointsEarned;
     score += pointsEarned;
 
+    if (!saveData.completedLevels.includes(currentLevelIndex)) {
+      saveData.completedLevels.push(currentLevelIndex);
+      saveData.completedLevels.sort((a, b) => a - b);
+    }
+    const nextUnlocked = Math.min(LEVELS.length - 1, currentLevelIndex + 1);
+    saveData.highestUnlockedLevel = Math.max(
+      saveData.highestUnlockedLevel,
+      nextUnlocked
+    );
+    saveData.bestScore = Math.max(saveData.bestScore, score);
+    saveProgress();
+    updateProgressUI();
+
     const isFinalLevel = currentLevelIndex === LEVELS.length - 1;
 
     if (isFinalLevel) {
@@ -1091,7 +1329,7 @@
       resultKicker.className = "overlay-kicker success";
       resultTitle.textContent = "Congratulations!";
       resultDesc.textContent = `You completed all ${LEVELS.length} stealth sectors! (+${pointsEarned} pts on Level ${currentLevelIndex + 1})`;
-      resultScore.textContent = `Final Score: ${score}`;
+      resultScore.textContent = `Final Score: ${score} • Best Score: ${saveData.bestScore}`;
       resultScore.classList.remove("hidden");
       resultRestartBtn.textContent = "Play Again";
       resultRestartBtn.classList.remove("hidden");
@@ -1353,12 +1591,19 @@
   }
 
   function updateCollectibles() {
+    let progressChanged = false;
+
     for (const coin of levelCoins) {
       if (coin.collected) continue;
       if (Math.hypot(player.x - coin.x, player.y - coin.y) <= player.radius + coin.radius) {
         coin.collected = true;
         coinsCollected += 1;
         score += COIN_POINTS;
+        saveData.totalCoins += 1;
+        if (score > saveData.bestScore) {
+          saveData.bestScore = score;
+        }
+        progressChanged = true;
         playCoinSound();
         addFloatingNotice(`+${COIN_POINTS}`, coin.x, coin.y - 8, "#fde047");
       }
@@ -1400,11 +1645,19 @@
             showToast(`Restored +${healed} HP!`, "boost", 1.8);
           } else {
             score += HEALTH_PACK_BONUS_POINTS;
+            if (score > saveData.bestScore) {
+              saveData.bestScore = score;
+            }
+            progressChanged = true;
             addFloatingNotice(`+${HEALTH_PACK_BONUS_POINTS} PTS`, pu.x, pu.y - 10, "#4ade80");
             showToast(`Full HP bonus (+${HEALTH_PACK_BONUS_POINTS} pts)!`, "boost", 1.8);
           }
         }
       }
+    }
+
+    if (progressChanged) {
+      saveProgress();
     }
   }
 
@@ -2040,7 +2293,8 @@
     keys.clear();
   });
 
-  playBtn.addEventListener("click", () => startGameAtLevel(selectedLevelIndex));
+  continueBtn.addEventListener("click", continueSavedGame);
+  playBtn.addEventListener("click", () => startGameAtLevel(0));
   levelsBtn.addEventListener("click", () => {
     hasUserInteracted = true;
     renderLevelSelectionGrid();
@@ -2049,6 +2303,8 @@
   settingsBtn.addEventListener("click", () => {
     hasUserInteracted = true;
     updateAudioControlsUI();
+    resetConfirmBox.classList.add("hidden");
+    settingsStatusMsg.classList.add("hidden");
     openMenuOverlay(settingsOverlay);
   });
   instructionsBtn.addEventListener("click", () => {
@@ -2056,14 +2312,31 @@
     openMenuOverlay(instructionsOverlay);
   });
 
-  levelsBackBtn.addEventListener("click", () => openMenuOverlay(mainMenuOverlay));
-  settingsBackBtn.addEventListener("click", () => openMenuOverlay(mainMenuOverlay));
+  levelsBackBtn.addEventListener("click", () => {
+    updateProgressUI();
+    openMenuOverlay(mainMenuOverlay);
+  });
+  settingsBackBtn.addEventListener("click", () => {
+    resetConfirmBox.classList.add("hidden");
+    settingsStatusMsg.classList.add("hidden");
+    updateProgressUI();
+    openMenuOverlay(mainMenuOverlay);
+  });
   instructionsBackBtn.addEventListener("click", () => openMenuOverlay(mainMenuOverlay));
 
   settingsSoundBtn.addEventListener("click", toggleSound);
   settingsMusicBtn.addEventListener("click", toggleMusic);
   volumeSlider.addEventListener("input", (event) => {
     setVolumeFromSlider(event.target.value);
+  });
+  resetProgressBtn.addEventListener("click", () => {
+    hasUserInteracted = true;
+    settingsStatusMsg.classList.add("hidden");
+    resetConfirmBox.classList.remove("hidden");
+  });
+  confirmResetBtn.addEventListener("click", resetSavedProgress);
+  cancelResetBtn.addEventListener("click", () => {
+    resetConfirmBox.classList.add("hidden");
   });
 
   pauseBtn.addEventListener("click", () => {
@@ -2082,6 +2355,7 @@
   resultRestartBtn.addEventListener("click", startNewGame);
   resultMenuBtn.addEventListener("click", showMainMenu);
 
+  loadSavedProgress();
   updateAudioControlsUI();
   showMainMenu();
   render();
