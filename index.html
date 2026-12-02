@@ -5,14 +5,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>2D Guard Pattern Game</title>
-  <link rel="stylesheet" href="style.css?v=5" />
+  <link rel="stylesheet" href="style.css?v=6" />
 </head>
 
 <body>
   <main class="game-shell">
     <header class="hud">
       <div class="hud-left">
-        <span class="badge">PHASE 5</span>
+        <span class="badge">PHASE 6</span>
         <div class="title-group">
           <h1 class="game-title">2D Guard Pattern Game</h1>
           <span id="sector-label" class="sector-label">Sector 1: Courtyard</span>
@@ -23,6 +23,16 @@
         <span class="hud-metric">Level <strong id="level-label">1 / 6</strong></span>
         <span class="hud-metric hud-score">Score <strong id="score-label">0</strong></span>
         <span class="hud-metric hud-timer">Time <strong id="timer-label">30s</strong></span>
+        <span class="hud-metric hud-health" title="Player Health">
+          HP
+          <span class="health-bar" aria-hidden="true">
+            <span id="health-bar-fill" class="health-bar-fill"></span>
+          </span>
+          <strong id="health-label">100</strong>
+        </span>
+        <span class="hud-metric hud-lives" title="Remaining Lives">
+          Lives <strong id="lives-label">♥♥♥</strong>
+        </span>
         <span id="status-pill" class="status-pill status-ready">MENU</span>
       </div>
 
@@ -128,7 +138,7 @@
 
           <ul class="instructions-list">
             <li><strong>Move:</strong> Use <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> to steer your operative. Press <kbd>P</kbd> or <kbd>Esc</kbd> to pause.</li>
-            <li><strong>Avoid Guards:</strong> Stay outside yellow vision cones and do not touch guards. Use dark slate walls as cover and watch patrol routes and corner turn rings.</li>
+            <li><strong>Avoid Guards:</strong> Stay outside yellow vision cones and do not touch guards. Being caught deals <strong>50 damage</strong> (with brief invulnerability); losing all health costs <strong>1 life</strong> out of <strong>3</strong>.</li>
             <li><strong>Complete a Level:</strong> Reach the green <strong>EXIT</strong> zone undetected to clear the sector and advance automatically.</li>
             <li><strong>Score:</strong> Your score starts at <strong>0</strong>. Each cleared level awards <strong>100</strong> base points plus <strong>5</strong> bonus points per second left, carried across all 6 levels.</li>
             <li><strong>Timer:</strong> Each level has a countdown limit. Pausing freezes the timer; if it hits <strong>0s</strong>, the mission ends in Game Over.</li>
@@ -164,7 +174,7 @@
           <p id="result-score" class="result-score hidden"></p>
           <div class="result-actions">
             <button id="result-restart-btn" class="btn btn-primary" type="button">
-              Restart Game
+              Retry
             </button>
             <button id="result-menu-btn" class="btn btn-secondary" type="button">
               Main Menu
@@ -182,7 +192,7 @@
     </footer>
   </main>
 
-  <script src="game.js?v=5"></script>
+  <script src="game.js?v=6"></script>
 </body>
 
 </html>

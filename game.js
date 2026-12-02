@@ -24,6 +24,9 @@
   const levelLabel = document.getElementById("level-label");
   const scoreLabel = document.getElementById("score-label");
   const timerLabel = document.getElementById("timer-label");
+  const healthLabel = document.getElementById("health-label");
+  const healthBarFill = document.getElementById("health-bar-fill");
+  const livesLabel = document.getElementById("lives-label");
   const statusPill = document.getElementById("status-pill");
 
   const playBtn = document.getElementById("play-btn");
@@ -62,6 +65,12 @@
   const BASE_MAX_VOLUME = 0.3;
   const STEP_SOUND_INTERVAL = 0.23;
   const MUSIC_PULSE_MS = 1400;
+
+  const MAX_HEALTH = 100;
+  const STARTING_LIVES = 3;
+  const DAMAGE_PER_HIT = 50;
+  const INVULNERABLE_DURATION = 1.6;
+  const DAMAGE_FLASH_DURATION = 0.45;
 
   // All 6 levels with distinct, learnable patrol patterns and progressive difficulty
   const LEVELS = [
@@ -322,6 +331,14 @@
   let selectedLevelIndex = 0;
   let currentLevelIndex = 0;
   let score = 0;
+  let health = MAX_HEALTH;
+  let lives = STARTING_LIVES;
+  let invulnerableTimer = 0;
+  let damageFlashTimer = 0;
+  let damagePopupTimer = 0;
+  let damagePopupText = "";
+  let damagePopupX = 0;
+  let damagePopupY = 0;
   let timeRemaining = LEVELS[0].timeLimit;
   let nextLevelTimeoutId = null;
 
@@ -461,6 +478,17 @@
       type: "triangle",
       gain: 0.14,
       filterFreq: 420,
+    });
+  }
+
+  function playDamageSound() {
+    playTone({
+      freqStart: 250,
+      freqEnd: 115,
+      duration: 0.16,
+      type: "sawtooth",
+      gain: 0.19,
+      filterFreq: 700,
     });
   }
 
@@ -626,6 +654,10 @@
     const level = getCurrentLevel();
     player = createPlayer(level);
     guards = level.guards.map(createGuard);
+    health = MAX_HEALTH;
+    invulnerableTimer = 0;
+    damageFlashTimer = 0;
+    damagePopupTimer = 0;
     timeRemaining = level.timeLimit;
     feedbackTimer = 0;
     lastPointsEarned = 0;
@@ -638,6 +670,17 @@
     sectorLabel.textContent = level.name;
     levelLabel.textContent = `${currentLevelIndex + 1} / ${LEVELS.length}`;
     scoreLabel.textContent = String(score);
+
+    const clampedHealth = Math.max(0, Math.min(MAX_HEALTH, health));
+    const healthPct = Math.round((clampedHealth / MAX_HEALTH) * 100);
+    healthLabel.textContent = String(clampedHealth);
+    healthBarFill.style.width = `${healthPct}%`;
+    healthBarFill.classList.toggle("is-medium", healthPct <= 50 && healthPct > 25);
+    healthBarFill.classList.toggle("is-low", healthPct <= 25);
+
+    const clampedLives = Math.max(0, Math.min(STARTING_LIVES, lives));
+    livesLabel.textContent =
+      "♥".repeat(clampedLives) + "♡".repeat(STARTING_LIVES - clampedLives);
 
     const displaySeconds = Math.max(0, Math.ceil(timeRemaining));
     timerLabel.textContent = `${displaySeconds}s`;
@@ -705,6 +748,8 @@
     stopBackgroundMusic();
     keys.clear();
     score = 0;
+    lives = STARTING_LIVES;
+    health = MAX_HEALTH;
     selectedLevelIndex = 0;
     loadLevel(0);
     hideAllOverlays();
@@ -722,6 +767,8 @@
     clearScheduledAdvance();
     keys.clear();
     score = 0;
+    lives = STARTING_LIVES;
+    health = MAX_HEALTH;
     selectedLevelIndex = levelIndex;
     loadLevel(levelIndex);
     hideAllOverlays();
@@ -738,7 +785,7 @@
     if (gameState !== "playing") return;
     keys.clear();
     stopBackgroundMusic();
-    pauseSummary.textContent = `Level ${currentLevelIndex + 1} / ${LEVELS.length} (${getCurrentLevel().name}) • Score: ${score}`;
+    pauseSummary.textContent = `Level ${currentLevelIndex + 1} / ${LEVELS.length} • Score: ${score} • HP: ${health} • Lives: ${lives}`;
     hideAllOverlays();
     pauseOverlay.classList.remove("hidden");
     setStatus("paused", "PAUSED", "status-paused");
@@ -789,14 +836,51 @@
     resultTitle.textContent = "Game Over";
     resultDesc.textContent = isTimeout
       ? `Time ran out on Level ${currentLevelIndex + 1} before reaching the extraction zone.`
-      : `Spotted by a guard on Level ${currentLevelIndex + 1}. Study the patrol direction and wait for the turn.`;
+      : `You lost all ${STARTING_LIVES} lives on Level ${currentLevelIndex + 1}. Study guard patterns and use cover.`;
 
     resultScore.textContent = `Final Score: ${score}`;
     resultScore.classList.remove("hidden");
-    resultRestartBtn.textContent = "Restart Game";
+    resultRestartBtn.textContent = "Retry";
     resultRestartBtn.classList.remove("hidden");
     resultMenuBtn.classList.remove("hidden");
     resultOverlay.classList.remove("hidden");
+  }
+
+  function handlePlayerHit(level) {
+    health = Math.max(0, health - DAMAGE_PER_HIT);
+    damageFlashTimer = DAMAGE_FLASH_DURATION;
+    damagePopupX = player.x;
+    damagePopupY = Math.max(40, player.y - player.radius - 10);
+
+    if (health > 0) {
+      invulnerableTimer = INVULNERABLE_DURATION;
+      damagePopupText = `-${DAMAGE_PER_HIT} HP`;
+      damagePopupTimer = 0.9;
+      playDamageSound();
+      updateHud();
+      return false;
+    }
+
+    lives = Math.max(0, lives - 1);
+    if (lives > 0) {
+      player.x = level.playerSpawn.x;
+      player.y = level.playerSpawn.y;
+      player.angle = 0;
+      health = MAX_HEALTH;
+      invulnerableTimer = INVULNERABLE_DURATION;
+      damagePopupX = player.x;
+      damagePopupY = Math.max(40, player.y - player.radius - 10);
+      damagePopupText = `LIFE LOST! ${lives} LEFT`;
+      damagePopupTimer = 1.15;
+      playCaughtSound(false);
+      updateHud();
+      return false;
+    }
+
+    health = 0;
+    updateHud();
+    triggerGameOver("caught");
+    return true;
   }
 
   function handleLevelCompleted() {
@@ -1093,6 +1177,16 @@
     const level = getCurrentLevel();
 
     timeRemaining = Math.max(0, timeRemaining - dt);
+    invulnerableTimer = Math.max(0, invulnerableTimer - dt);
+    damageFlashTimer = Math.max(0, damageFlashTimer - dt);
+    damagePopupTimer = Math.max(0, damagePopupTimer - dt);
+
+    if (damageFlashTimer <= 0) {
+      for (const guard of guards) {
+        guard.alerted = false;
+      }
+    }
+
     updateHud();
 
     if (timeRemaining <= 0) {
@@ -1105,9 +1199,10 @@
       updateGuard(guard, dt);
     }
 
-    if (checkPlayerDetection(level)) {
-      triggerGameOver("caught");
-      return;
+    if (invulnerableTimer <= 0 && checkPlayerDetection(level)) {
+      if (handlePlayerHit(level)) {
+        return;
+      }
     }
 
     if (isPlayerInGoal(level)) {
@@ -1301,6 +1396,42 @@
     ctx.restore();
   }
 
+  function drawDamageFeedback() {
+    if (gameState !== "playing") return;
+
+    if (damageFlashTimer > 0) {
+      const alpha = (damageFlashTimer / DAMAGE_FLASH_DURATION) * 0.42;
+      ctx.save();
+      ctx.strokeStyle = `rgba(239, 68, 68, ${alpha})`;
+      ctx.lineWidth = 10;
+      ctx.strokeRect(5, 5, ARENA.width - 10, ARENA.height - 10);
+      ctx.restore();
+    }
+
+    if (invulnerableTimer > 0) {
+      const pulse = 0.5 + 0.5 * Math.sin(invulnerableTimer * 18);
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(player.x, player.y, player.radius + 5, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(125, 211, 252, ${0.35 + pulse * 0.45})`;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    if (damagePopupTimer > 0 && damagePopupText) {
+      const rise = (1 - Math.min(1, damagePopupTimer / 1.15)) * 16;
+      const alpha = Math.min(1, damagePopupTimer * 1.4);
+      ctx.save();
+      ctx.fillStyle = `rgba(248, 113, 113, ${alpha})`;
+      ctx.font = "700 13px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "bottom";
+      ctx.fillText(damagePopupText, damagePopupX, damagePopupY - rise);
+      ctx.restore();
+    }
+  }
+
   function drawStateFeedback() {
     if (gameState === "caught") {
       const pulse = 0.5 + 0.5 * Math.sin(feedbackTimer * 10);
@@ -1409,11 +1540,17 @@
 
     drawWalls(level);
 
+    ctx.save();
+    if (gameState === "playing" && invulnerableTimer > 0) {
+      const blink = Math.sin(invulnerableTimer * 22) > 0 ? 0.55 : 0.95;
+      ctx.globalAlpha = blink;
+    }
     drawUnit(
       player,
-      gameState === "caught" ? "#ef4444" : "#0284c7",
+      gameState === "caught" ? "#ef4444" : damageFlashTimer > 0 ? "#f87171" : "#0284c7",
       gameState === "caught" ? "#fecaca" : "#7dd3fc"
     );
+    ctx.restore();
 
     for (const guard of guards) {
       drawGuardPauseRing(guard);
@@ -1424,6 +1561,7 @@
       );
     }
 
+    drawDamageFeedback();
     drawStateFeedback();
   }
 
