@@ -6,6 +6,10 @@
 
   const stageWrapper = document.getElementById("stage-wrapper");
   const gameToast = document.getElementById("game-toast");
+  const objectiveBar = document.getElementById("objective-bar");
+  const objectiveText = document.getElementById("objective-text");
+  const objectiveProgress = document.getElementById("objective-progress");
+  const objectiveReward = document.getElementById("objective-reward");
   const mainMenuOverlay = document.getElementById("main-menu-overlay");
   const levelSelectOverlay = document.getElementById("level-select-overlay");
   const settingsOverlay = document.getElementById("settings-overlay");
@@ -153,6 +157,12 @@
       powerUps: [
         { type: "speed", x: 145, y: 375 },
       ],
+      switch: null,
+      mission: {
+        type: "reach_exit",
+        label: "Reach the EXIT zone safely",
+        reward: 50,
+      },
     },
     {
       name: "Sector 2: Warehouse",
@@ -220,6 +230,14 @@
       powerUps: [
         { type: "shield", x: 335, y: 395 },
       ],
+      switch: null,
+      mission: {
+        type: "coins_and_key",
+        targetCoins: 3,
+        requireKey: true,
+        label: "Collect 3 coins & key, then exit",
+        reward: 75,
+      },
     },
     {
       name: "Sector 3: Laboratory",
@@ -286,11 +304,18 @@
         { x: 415, y: 355 },
         { x: 540, y: 250 },
       ],
-      key: null,
+      key: { x: 415, y: 95 },
       powerUps: [
         { type: "speed", x: 135, y: 95 },
         { type: "health", x: 415, y: 430 },
       ],
+      switch: null,
+      mission: {
+        type: "key",
+        requireKey: true,
+        label: "Find the key & unlock the lab exit",
+        reward: 75,
+      },
     },
     {
       name: "Sector 4: Security Facility",
@@ -364,6 +389,15 @@
         { type: "shield", x: 125, y: 410 },
         { type: "health", x: 402, y: 250 },
       ],
+      switch: null,
+      mission: {
+        type: "items",
+        targetCoins: 3,
+        targetPowerUps: 1,
+        requireKey: true,
+        label: "Grab 3 coins, 1 boost & key",
+        reward: 100,
+      },
     },
     {
       name: "Sector 5: Night Base",
@@ -439,7 +473,7 @@
         { x: 130, y: 80 },
         { x: 130, y: 420 },
         { x: 310, y: 250 },
-        { x: 400, y: 145 },
+        { x: 400, y: 355 },
         { x: 665, y: 95 },
       ],
       key: { x: 485, y: 250 },
@@ -447,6 +481,14 @@
         { type: "speed", x: 295, y: 215 },
         { type: "health", x: 665, y: 405 },
       ],
+      switch: { x: 400, y: 145 },
+      mission: {
+        type: "switch_and_key",
+        requireSwitch: true,
+        requireKey: true,
+        label: "Activate security switch & grab key",
+        reward: 125,
+      },
     },
     {
       name: "Sector 6: Final Headquarters",
@@ -530,6 +572,15 @@
         { type: "health", x: 400, y: 250 },
         { type: "shield", x: 460, y: 95 },
       ],
+      switch: { x: 400, y: 442 },
+      mission: {
+        type: "final_hq",
+        targetCoins: 4,
+        requireSwitch: true,
+        requireKey: true,
+        label: "Activate terminal, 4 coins & key",
+        reward: 150,
+      },
     },
   ];
 
@@ -559,11 +610,17 @@
   let shieldTimer = 0;
   let hasKey = false;
   let doorUnlocked = true;
+  let switchActivated = true;
+  let missionCompleted = false;
+  let missionRewardClaimed = false;
+  let levelCoinsCollected = 0;
+  let levelPowerUpsCollected = 0;
   let toastTimer = 0;
   let lockedWarnCooldown = 0;
   let animTime = 0;
   let levelCoins = [];
   let levelKey = null;
+  let levelSwitch = null;
   let levelPowerUps = [];
   let floatingNotices = [];
   let timeRemaining = LEVELS[0].timeLimit;
@@ -946,6 +1003,17 @@
     playTone({ freqStart: 440, freqEnd: 587.33, duration: 0.08, type: "sine", gain: 0.14 });
   }
 
+  function playSwitchSound() {
+    playTone({ freqStart: 440, duration: 0.07, delay: 0, type: "triangle", gain: 0.2 });
+    playTone({ freqStart: 880, duration: 0.14, delay: 0.06, type: "sine", gain: 0.22 });
+  }
+
+  function playObjectiveCompleteSound() {
+    playTone({ freqStart: 587.33, duration: 0.1, delay: 0, type: "triangle", gain: 0.22 });
+    playTone({ freqStart: 739.99, duration: 0.1, delay: 0.08, type: "triangle", gain: 0.23 });
+    playTone({ freqStart: 1174.66, duration: 0.22, delay: 0.16, type: "sine", gain: 0.24 });
+  }
+
   function updateAudioControlsUI() {
     soundBtn.textContent = soundEnabled ? "Sound: ON" : "Sound: OFF";
     soundBtn.setAttribute("aria-pressed", String(soundEnabled));
@@ -1085,6 +1153,49 @@
     });
   }
 
+  function getMissionStatus(level) {
+    const m = level.mission || { type: "reach_exit", label: "Reach the EXIT zone safely", reward: 0 };
+    if (m.type === "reach_exit") {
+      return {
+        complete: true,
+        progressText: "Ready — Head to EXIT",
+      };
+    }
+
+    const parts = [];
+    let complete = true;
+
+    if (m.targetCoins) {
+      const done = Math.min(levelCoinsCollected, m.targetCoins);
+      if (done < m.targetCoins) complete = false;
+      parts.push(`Coins ${done}/${m.targetCoins}`);
+    }
+    if (m.targetPowerUps) {
+      const done = Math.min(levelPowerUpsCollected, m.targetPowerUps);
+      if (done < m.targetPowerUps) complete = false;
+      parts.push(`Boost ${done}/${m.targetPowerUps}`);
+    }
+    if (m.requireSwitch) {
+      const done = switchActivated ? 1 : 0;
+      if (!switchActivated) complete = false;
+      parts.push(`Switch ${done}/1`);
+    }
+    if (m.requireKey) {
+      const done = hasKey ? 1 : 0;
+      if (!hasKey) complete = false;
+      parts.push(`Key ${done}/1`);
+    }
+
+    return {
+      complete,
+      progressText: complete ? "COMPLETE — Reach EXIT!" : parts.join(" • "),
+    };
+  }
+
+  function canFinishLevel() {
+    return doorUnlocked && missionCompleted;
+  }
+
   function loadLevel(index) {
     currentLevelIndex = index;
     const level = getCurrentLevel();
@@ -1094,6 +1205,9 @@
     guards = level.guards.map(createGuard);
     levelCoins = (level.coins || []).map((c) => ({ x: c.x, y: c.y, radius: 9, collected: false }));
     levelKey = level.key ? { x: level.key.x, y: level.key.y, radius: 11, collected: false } : null;
+    levelSwitch = level.switch
+      ? { x: level.switch.x, y: level.switch.y, radius: 13, activated: false }
+      : null;
     levelPowerUps = (level.powerUps || []).map((p) => ({
       type: p.type,
       x: p.x,
@@ -1103,6 +1217,11 @@
     }));
     hasKey = !levelKey;
     doorUnlocked = !levelKey;
+    switchActivated = !levelSwitch;
+    levelCoinsCollected = 0;
+    levelPowerUpsCollected = 0;
+    missionCompleted = !level.mission || level.mission.type === "reach_exit";
+    missionRewardClaimed = false;
     health = MAX_HEALTH;
     invulnerableTimer = 0;
     damageFlashTimer = 0;
@@ -1124,6 +1243,15 @@
     sectorLabel.textContent = level.name;
     levelLabel.textContent = `${currentLevelIndex + 1} / ${LEVELS.length}`;
     scoreLabel.textContent = String(score);
+
+    const mission = level.mission || { label: "Reach the EXIT zone safely", reward: 0 };
+    const mStatus = getMissionStatus(level);
+    objectiveText.textContent = mission.label;
+    objectiveProgress.textContent = mStatus.progressText;
+    objectiveReward.textContent = missionRewardClaimed
+      ? `+${mission.reward} CLAIMED`
+      : `+${mission.reward} pts`;
+    objectiveBar.classList.toggle("is-complete", missionCompleted);
 
     const clampedHealth = Math.max(0, Math.min(MAX_HEALTH, health));
     const healthPct = Math.round((clampedHealth / MAX_HEALTH) * 100);
@@ -1423,10 +1551,20 @@
     hideToast();
     feedbackTimer = 0;
 
+    const level = getCurrentLevel();
+    const missionReward =
+      !missionRewardClaimed && level.mission && level.mission.reward > 0
+        ? level.mission.reward
+        : 0;
+    if (missionReward > 0) {
+      missionRewardClaimed = true;
+      score += missionReward;
+    }
+
     const timeBonus = Math.max(0, Math.ceil(timeRemaining)) * TIME_BONUS_PER_SEC;
-    const pointsEarned = BASE_LEVEL_POINTS + timeBonus;
+    const pointsEarned = BASE_LEVEL_POINTS + timeBonus + missionReward;
     lastPointsEarned = pointsEarned;
-    score += pointsEarned;
+    score += BASE_LEVEL_POINTS + timeBonus;
 
     if (!saveData.completedLevels.includes(currentLevelIndex)) {
       saveData.completedLevels.push(currentLevelIndex);
@@ -1441,6 +1579,9 @@
     saveProgress();
     updateProgressUI();
 
+    const totalMissionReward = level.mission ? level.mission.reward : 0;
+    const rewardNote =
+      totalMissionReward > 0 ? ` • Objective Reward: +${totalMissionReward} pts` : "";
     const isFinalLevel = currentLevelIndex === LEVELS.length - 1;
 
     if (isFinalLevel) {
@@ -1449,7 +1590,7 @@
       resultKicker.textContent = `ALL ${LEVELS.length} LEVELS CLEARED`;
       resultKicker.className = "overlay-kicker success";
       resultTitle.textContent = "Congratulations!";
-      resultDesc.textContent = `You completed all ${LEVELS.length} stealth sectors! (+${pointsEarned} pts on Level ${currentLevelIndex + 1})`;
+      resultDesc.textContent = `You completed all ${LEVELS.length} stealth missions! (+${BASE_LEVEL_POINTS + timeBonus} clear + ${totalMissionReward} objective)`;
       resultScore.textContent = `Final Score: ${score} • Best Score: ${saveData.bestScore}`;
       resultScore.classList.remove("hidden");
       resultRestartBtn.textContent = "Play Again";
@@ -1464,7 +1605,7 @@
     resultKicker.textContent = `LEVEL ${currentLevelIndex + 1} OF ${LEVELS.length}`;
     resultKicker.className = "overlay-kicker success";
     resultTitle.textContent = "Level Completed!";
-    resultDesc.textContent = `Earned +${pointsEarned} pts (${BASE_LEVEL_POINTS} base + ${timeBonus} time bonus). Proceeding to Level ${currentLevelIndex + 2}...`;
+    resultDesc.textContent = `Earned +${BASE_LEVEL_POINTS} base + ${timeBonus} time bonus${rewardNote}. Proceeding to Level ${currentLevelIndex + 2}...`;
     resultScore.textContent = `Total Score: ${score}`;
     resultScore.classList.remove("hidden");
     resultRestartBtn.classList.add("hidden");
@@ -1711,7 +1852,31 @@
     );
   }
 
-  function updateCollectibles() {
+  function checkMissionObjective(level) {
+    if (missionCompleted) return false;
+    const status = getMissionStatus(level);
+    if (!status.complete) return false;
+
+    missionCompleted = true;
+    if (!missionRewardClaimed && level.mission && level.mission.reward > 0) {
+      missionRewardClaimed = true;
+      score += level.mission.reward;
+      if (score > saveData.bestScore) {
+        saveData.bestScore = score;
+      }
+      playObjectiveCompleteSound();
+      addFloatingNotice(`OBJECTIVE +${level.mission.reward}`, player.x, player.y - 18, "#4ade80");
+      showToast(
+        `Objective complete! +${level.mission.reward} pts — Reach the EXIT!`,
+        "boost",
+        2.8
+      );
+      return true;
+    }
+    return false;
+  }
+
+  function updateCollectibles(level) {
     let progressChanged = false;
 
     for (const coin of levelCoins) {
@@ -1719,6 +1884,7 @@
       if (Math.hypot(player.x - coin.x, player.y - coin.y) <= player.radius + coin.radius) {
         coin.collected = true;
         coinsCollected += 1;
+        levelCoinsCollected += 1;
         score += COIN_POINTS;
         saveData.totalCoins += 1;
         if (score > saveData.bestScore) {
@@ -1727,6 +1893,19 @@
         progressChanged = true;
         playCoinSound();
         addFloatingNotice(`+${COIN_POINTS}`, coin.x, coin.y - 8, "#fde047");
+      }
+    }
+
+    if (levelSwitch && !levelSwitch.activated) {
+      if (
+        Math.hypot(player.x - levelSwitch.x, player.y - levelSwitch.y) <=
+        player.radius + levelSwitch.radius
+      ) {
+        levelSwitch.activated = true;
+        switchActivated = true;
+        playSwitchSound();
+        addFloatingNotice("SWITCH ON!", levelSwitch.x, levelSwitch.y - 12, "#4ade80");
+        showToast("Security switch activated!", "boost", 2.2);
       }
     }
 
@@ -1740,7 +1919,7 @@
         doorUnlocked = true;
         playKeySound();
         addFloatingNotice("KEY + UNLOCKED!", levelKey.x, levelKey.y - 10, "#fde047");
-        showToast("Key collected! Exit door unlocked!", "key", 2.6);
+        showToast("Key collected! Door unlocked!", "key", 2.4);
       }
     }
 
@@ -1748,6 +1927,7 @@
       if (pu.collected) continue;
       if (Math.hypot(player.x - pu.x, player.y - pu.y) <= player.radius + pu.radius) {
         pu.collected = true;
+        levelPowerUpsCollected += 1;
         playPowerUpSound(pu.type);
 
         if (pu.type === "speed") {
@@ -1775,6 +1955,10 @@
           }
         }
       }
+    }
+
+    if (checkMissionObjective(level)) {
+      progressChanged = true;
     }
 
     if (progressChanged) {
@@ -1833,7 +2017,7 @@
     }
 
     updatePlayer(dt, level);
-    updateCollectibles();
+    updateCollectibles(level);
     updateHud();
 
     for (const guard of guards) {
@@ -1847,11 +2031,17 @@
     }
 
     if (isPlayerInGoal(level)) {
-      if (doorUnlocked) {
+      if (canFinishLevel()) {
         handleLevelCompleted();
       } else if (lockedWarnCooldown <= 0) {
         lockedWarnCooldown = 1.6;
-        showToast("Exit locked! Collect the golden Key first.", "warn", 2.0);
+        showToast(
+          !doorUnlocked
+            ? "Exit locked! Collect the golden Key first."
+            : "Complete the mission objective before exiting!",
+          "warn",
+          2.0
+        );
       }
     }
   }
@@ -2327,6 +2517,39 @@
       ctx.restore();
     }
 
+    if (levelSwitch) {
+      const pulse = 0.5 + 0.5 * Math.sin(animTime * 5);
+      ctx.save();
+      ctx.translate(levelSwitch.x, levelSwitch.y);
+
+      ctx.beginPath();
+      ctx.arc(0, 0, levelSwitch.radius + 4, 0, Math.PI * 2);
+      ctx.fillStyle = levelSwitch.activated
+        ? "rgba(34, 197, 94, 0.18)"
+        : `rgba(245, 158, 11, ${0.12 + pulse * 0.12})`;
+      ctx.fill();
+
+      ctx.fillStyle = "#1e293b";
+      ctx.strokeStyle = levelSwitch.activated ? "#4ade80" : "#f59e0b";
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(0, 0, levelSwitch.radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(0, 0, 5, 0, Math.PI * 2);
+      ctx.fillStyle = levelSwitch.activated ? "#4ade80" : "#f59e0b";
+      ctx.fill();
+
+      ctx.fillStyle = levelSwitch.activated ? "#86efac" : "#fde68a";
+      ctx.font = "700 9px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+      ctx.fillText(levelSwitch.activated ? "ACTIVE" : "SWITCH", 0, levelSwitch.radius + 4);
+      ctx.restore();
+    }
+
     for (const pu of levelPowerUps) {
       if (pu.collected) continue;
       ctx.save();
@@ -2396,7 +2619,7 @@
       true
     );
 
-    if (!doorUnlocked) {
+    if (!canFinishLevel()) {
       drawZone(
         level.goalZone,
         "rgba(245, 158, 11, 0.14)",
