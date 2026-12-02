@@ -5,69 +5,99 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>2D Guard Pattern Game</title>
-  <link rel="stylesheet" href="style.css?v=11" />
+  <link rel="stylesheet" href="style.css?v=12" />
 </head>
 
 <body>
   <main class="game-shell">
-    <header class="hud">
+    <header class="hud-header" aria-label="Game Controls">
       <div class="hud-left">
-        <span class="badge">PHASE 11</span>
+        <span class="badge">PHASE 12</span>
         <div class="title-group">
           <h1 class="game-title">2D Guard Pattern Game</h1>
           <span id="sector-label" class="sector-label">Sector 1: Training Area</span>
         </div>
-      </div>
-
-      <div class="hud-center">
-        <span class="hud-metric">Level <strong id="level-label">1 / 6</strong></span>
-        <span class="hud-metric hud-score">Score <strong id="score-label">0</strong></span>
-        <span class="hud-metric hud-timer">Time <strong id="timer-label">30s</strong></span>
-        <span class="hud-metric hud-health" title="Player Health">
-          HP
-          <span class="health-bar" aria-hidden="true">
-            <span id="health-bar-fill" class="health-bar-fill"></span>
-          </span>
-          <strong id="health-label">100</strong>
-        </span>
-        <span class="hud-metric hud-lives" title="Remaining Lives">
-          Lives <strong id="lives-label">♥♥♥</strong>
-        </span>
-        <span class="hud-metric hud-coins" title="Collected Coins">
-          Coins <strong id="coins-label">0</strong>
-        </span>
-        <span class="hud-metric hud-key" title="Door Key Status">
-          Key <strong id="key-label">—</strong>
-        </span>
-        <span class="hud-metric hud-powerup" title="Active Power-Up">
-          Boost <strong id="powerup-label">None</strong>
-        </span>
         <span id="status-pill" class="status-pill status-ready">MENU</span>
       </div>
 
       <div class="hud-right">
         <button id="pause-btn" class="btn btn-secondary hidden" type="button" title="Pause Game (P / Esc)">
-          Pause
+          ⏸ Pause
         </button>
         <button id="sound-btn" class="btn btn-secondary btn-sound" type="button" aria-pressed="true" title="Toggle Sound (M)">
-          Sound: ON
+          🔊 Sound: ON
         </button>
         <button id="restart-btn" class="btn btn-secondary hidden" type="button" title="Restart Game (R)">
-          Restart
+          ↻ Restart
         </button>
       </div>
     </header>
 
-    <div id="objective-bar" class="objective-bar" aria-live="polite">
-      <div class="objective-main">
-        <span class="objective-tag">OBJECTIVE</span>
-        <strong id="objective-text" class="objective-text">Reach the exit safely</strong>
+    <section class="hud-cards" aria-label="Player Status HUD">
+      <div class="hud-card">
+        <span class="hud-card-label"><i aria-hidden="true">⚑</i> Level</span>
+        <strong id="level-label" class="hud-card-value">1 / 6</strong>
       </div>
-      <div class="objective-meta">
-        <span id="objective-progress" class="objective-progress">Ready</span>
-        <span id="objective-reward" class="objective-reward">+50 pts</span>
+
+      <div class="hud-card hud-score">
+        <span class="hud-card-label"><i aria-hidden="true">★</i> Score</span>
+        <strong id="score-label" class="hud-card-value">0</strong>
       </div>
-    </div>
+
+      <div class="hud-card hud-timer">
+        <span class="hud-card-label"><i aria-hidden="true">⏱</i> Time</span>
+        <strong id="timer-label" class="hud-card-value">30s</strong>
+      </div>
+
+      <div class="hud-card hud-health" title="Player Health">
+        <div class="hud-card-row">
+          <span class="hud-card-label"><i aria-hidden="true">✚</i> HP</span>
+          <strong id="health-label" class="hud-card-value">100</strong>
+        </div>
+        <span class="health-bar" aria-hidden="true">
+          <span id="health-bar-fill" class="health-bar-fill"></span>
+        </span>
+      </div>
+
+      <div class="hud-card hud-lives" title="Remaining Lives">
+        <span class="hud-card-label"><i aria-hidden="true">♥</i> Lives</span>
+        <strong id="lives-label" class="hud-card-value">♥♥♥</strong>
+      </div>
+
+      <div class="hud-card hud-loot" title="Coins and Key Status">
+        <div class="hud-loot-item hud-coins">
+          <span class="hud-card-label"><i aria-hidden="true">◉</i> Coins</span>
+          <strong id="coins-label">0</strong>
+        </div>
+        <div class="hud-loot-item hud-key">
+          <span class="hud-card-label"><i aria-hidden="true">⚿</i> Key</span>
+          <strong id="key-label">—</strong>
+        </div>
+      </div>
+    </section>
+
+    <section class="hud-mission-strip" aria-label="Mission and Active Power-Up">
+      <div id="objective-bar" class="objective-bar" aria-live="polite">
+        <div class="objective-main">
+          <span class="objective-tag">OBJECTIVE</span>
+          <strong id="objective-text" class="objective-text">Reach the EXIT zone safely</strong>
+        </div>
+        <div class="objective-meta">
+          <span id="objective-progress" class="objective-progress">Ready</span>
+          <span id="objective-reward" class="objective-reward">+50 pts</span>
+        </div>
+      </div>
+
+      <div id="powerup-card" class="powerup-bar hud-powerup" title="Active Power-Up">
+        <div class="powerup-head">
+          <span class="powerup-tag">⚡ BOOST</span>
+          <strong id="powerup-label">None</strong>
+        </div>
+        <span class="powerup-meter" aria-hidden="true">
+          <span id="powerup-bar-fill" class="powerup-bar-fill"></span>
+        </span>
+      </div>
+    </section>
 
     <section id="stage-wrapper" class="stage-wrapper" aria-label="Game Arena">
       <canvas id="game-canvas" width="800" height="500"></canvas>
@@ -259,7 +289,7 @@
     </footer>
   </main>
 
-  <script src="game.js?v=11"></script>
+  <script src="game.js?v=12"></script>
 </body>
 
 </html>

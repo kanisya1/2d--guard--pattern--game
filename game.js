@@ -34,7 +34,9 @@
   const livesLabel = document.getElementById("lives-label");
   const coinsLabel = document.getElementById("coins-label");
   const keyLabel = document.getElementById("key-label");
+  const powerupCard = document.getElementById("powerup-card");
   const powerupLabel = document.getElementById("powerup-label");
+  const powerupBarFill = document.getElementById("powerup-bar-fill");
   const statusPill = document.getElementById("status-pill");
 
   const continueBtn = document.getElementById("continue-btn");
@@ -1088,7 +1090,7 @@
   }
 
   function updateAudioControlsUI() {
-    soundBtn.textContent = soundEnabled ? "Sound: ON" : "Sound: OFF";
+    soundBtn.textContent = soundEnabled ? "🔊 Sound: ON" : "🔇 Sound: OFF";
     soundBtn.setAttribute("aria-pressed", String(soundEnabled));
     soundBtn.classList.toggle("sound-off", !soundEnabled);
 
@@ -1363,13 +1365,20 @@
       keyMetricEl.classList.remove("key-unlocked");
     }
 
-    const powerMetricEl = powerupLabel.parentElement;
     const activeBoosts = [];
-    if (speedBoostTimer > 0) activeBoosts.push(`Speed ${Math.ceil(speedBoostTimer)}s`);
-    if (shieldTimer > 0) activeBoosts.push(`Shield ${Math.ceil(shieldTimer)}s`);
+    let boostPct = 0;
+    if (speedBoostTimer > 0) {
+      activeBoosts.push(`Speed ${Math.ceil(speedBoostTimer)}s`);
+      boostPct = Math.max(boostPct, (speedBoostTimer / SPEED_BOOST_DURATION) * 100);
+    }
+    if (shieldTimer > 0) {
+      activeBoosts.push(`Shield ${Math.ceil(shieldTimer)}s`);
+      boostPct = Math.max(boostPct, (shieldTimer / SHIELD_DURATION) * 100);
+    }
     powerupLabel.textContent = activeBoosts.length ? activeBoosts.join(" + ") : "None";
-    powerMetricEl.classList.toggle("powerup-speed", speedBoostTimer > 0);
-    powerMetricEl.classList.toggle("powerup-shield", shieldTimer > 0 && speedBoostTimer <= 0);
+    powerupCard.classList.toggle("powerup-speed", speedBoostTimer > 0);
+    powerupCard.classList.toggle("powerup-shield", shieldTimer > 0 && speedBoostTimer <= 0);
+    powerupBarFill.style.width = `${Math.max(0, Math.min(100, Math.round(boostPct)))}%`;
 
     const displaySeconds = Math.max(0, Math.ceil(timeRemaining));
     timerLabel.textContent = `${displaySeconds}s`;
@@ -1391,7 +1400,7 @@
       gameState === "paused" ||
       gameState === "level_complete";
     pauseBtn.classList.toggle("hidden", gameState !== "playing" && gameState !== "paused");
-    pauseBtn.textContent = gameState === "paused" ? "Resume" : "Pause";
+    pauseBtn.textContent = gameState === "paused" ? "▶ Resume" : "⏸ Pause";
     restartBtn.classList.toggle("hidden", !inRun && gameState !== "caught" && gameState !== "timeout" && gameState !== "won");
   }
 
