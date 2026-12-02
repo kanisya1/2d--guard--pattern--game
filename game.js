@@ -5,6 +5,7 @@
   const ctx = canvas.getContext("2d");
 
   const stageWrapper = document.getElementById("stage-wrapper");
+  const gameToast = document.getElementById("game-toast");
   const mainMenuOverlay = document.getElementById("main-menu-overlay");
   const levelSelectOverlay = document.getElementById("level-select-overlay");
   const settingsOverlay = document.getElementById("settings-overlay");
@@ -27,6 +28,9 @@
   const healthLabel = document.getElementById("health-label");
   const healthBarFill = document.getElementById("health-bar-fill");
   const livesLabel = document.getElementById("lives-label");
+  const coinsLabel = document.getElementById("coins-label");
+  const keyLabel = document.getElementById("key-label");
+  const powerupLabel = document.getElementById("powerup-label");
   const statusPill = document.getElementById("status-pill");
 
   const playBtn = document.getElementById("play-btn");
@@ -60,6 +64,8 @@
   };
 
   const BASE_LEVEL_POINTS = 100;
+  const COIN_POINTS = 25;
+  const HEALTH_PACK_BONUS_POINTS = 25;
   const TIME_BONUS_PER_SEC = 5;
   const LEVEL_ADVANCE_DELAY_MS = 1800;
   const BASE_MAX_VOLUME = 0.3;
@@ -69,8 +75,12 @@
   const MAX_HEALTH = 100;
   const STARTING_LIVES = 3;
   const DAMAGE_PER_HIT = 50;
+  const HEALTH_PACK_HEAL = 50;
   const INVULNERABLE_DURATION = 1.6;
   const DAMAGE_FLASH_DURATION = 0.45;
+  const SPEED_BOOST_DURATION = 6.0;
+  const SPEED_BOOST_MULTIPLIER = 1.45;
+  const SHIELD_DURATION = 6.0;
 
   // All 6 levels with distinct, learnable patrol patterns and progressive difficulty
   const LEVELS = [
@@ -99,6 +109,15 @@
             { x: 315, y: 390 },
           ],
         },
+      ],
+      coins: [
+        { x: 145, y: 130 },
+        { x: 430, y: 145 },
+        { x: 565, y: 365 },
+      ],
+      key: null,
+      powerUps: [
+        { type: "speed", x: 145, y: 375 },
       ],
     },
     {
@@ -135,6 +154,16 @@
             { x: 505, y: 85 },
           ],
         },
+      ],
+      coins: [
+        { x: 130, y: 120 },
+        { x: 335, y: 110 },
+        { x: 455, y: 390 },
+        { x: 655, y: 390 },
+      ],
+      key: { x: 130, y: 80 },
+      powerUps: [
+        { type: "shield", x: 335, y: 395 },
       ],
     },
     {
@@ -176,6 +205,17 @@
           ],
         },
       ],
+      coins: [
+        { x: 290, y: 250 },
+        { x: 415, y: 145 },
+        { x: 415, y: 355 },
+        { x: 540, y: 250 },
+      ],
+      key: null,
+      powerUps: [
+        { type: "speed", x: 135, y: 95 },
+        { type: "health", x: 415, y: 430 },
+      ],
     },
     {
       name: "Sector 4: Security Plaza",
@@ -216,6 +256,18 @@
             { x: 635, y: 405 },
           ],
         },
+      ],
+      coins: [
+        { x: 125, y: 250 },
+        { x: 305, y: 250 },
+        { x: 442, y: 250 },
+        { x: 495, y: 250 },
+        { x: 675, y: 115 },
+      ],
+      key: { x: 675, y: 75 },
+      powerUps: [
+        { type: "shield", x: 125, y: 410 },
+        { type: "health", x: 402, y: 250 },
       ],
     },
     {
@@ -268,6 +320,18 @@
           ],
         },
       ],
+      coins: [
+        { x: 130, y: 80 },
+        { x: 130, y: 420 },
+        { x: 310, y: 250 },
+        { x: 400, y: 145 },
+        { x: 665, y: 95 },
+      ],
+      key: { x: 485, y: 250 },
+      powerUps: [
+        { type: "speed", x: 295, y: 215 },
+        { type: "health", x: 665, y: 405 },
+      ],
     },
     {
       name: "Sector 6: Final Extraction",
@@ -317,6 +381,20 @@
           ],
         },
       ],
+      coins: [
+        { x: 130, y: 100 },
+        { x: 250, y: 250 },
+        { x: 340, y: 120 },
+        { x: 460, y: 385 },
+        { x: 645, y: 370 },
+        { x: 645, y: 220 },
+      ],
+      key: { x: 645, y: 415 },
+      powerUps: [
+        { type: "speed", x: 130, y: 250 },
+        { type: "health", x: 400, y: 250 },
+        { type: "shield", x: 460, y: 95 },
+      ],
     },
   ];
 
@@ -331,6 +409,9 @@
   let selectedLevelIndex = 0;
   let currentLevelIndex = 0;
   let score = 0;
+  let coinsCollected = 0;
+  let levelStartScore = 0;
+  let levelStartCoins = 0;
   let health = MAX_HEALTH;
   let lives = STARTING_LIVES;
   let invulnerableTimer = 0;
@@ -339,6 +420,17 @@
   let damagePopupText = "";
   let damagePopupX = 0;
   let damagePopupY = 0;
+  let speedBoostTimer = 0;
+  let shieldTimer = 0;
+  let hasKey = false;
+  let doorUnlocked = true;
+  let toastTimer = 0;
+  let lockedWarnCooldown = 0;
+  let animTime = 0;
+  let levelCoins = [];
+  let levelKey = null;
+  let levelPowerUps = [];
+  let floatingNotices = [];
   let timeRemaining = LEVELS[0].timeLimit;
   let nextLevelTimeoutId = null;
 
@@ -490,6 +582,32 @@
       gain: 0.19,
       filterFreq: 700,
     });
+  }
+
+  function playCoinSound() {
+    playTone({ freqStart: 880, duration: 0.08, delay: 0, type: "sine", gain: 0.18 });
+    playTone({ freqStart: 1318.5, duration: 0.12, delay: 0.055, type: "sine", gain: 0.2 });
+  }
+
+  function playKeySound() {
+    playTone({ freqStart: 659.25, duration: 0.09, delay: 0, type: "triangle", gain: 0.2 });
+    playTone({ freqStart: 987.77, duration: 0.1, delay: 0.07, type: "triangle", gain: 0.22 });
+    playTone({ freqStart: 1318.5, duration: 0.18, delay: 0.14, type: "sine", gain: 0.22 });
+  }
+
+  function playPowerUpSound(type) {
+    if (type === "health") {
+      playTone({ freqStart: 523.25, duration: 0.1, delay: 0, type: "sine", gain: 0.2 });
+      playTone({ freqStart: 659.25, duration: 0.1, delay: 0.07, type: "sine", gain: 0.22 });
+      playTone({ freqStart: 1046.5, duration: 0.18, delay: 0.14, type: "sine", gain: 0.22 });
+      return;
+    }
+    if (type === "shield") {
+      playTone({ freqStart: 392, freqEnd: 784, duration: 0.18, type: "triangle", gain: 0.2 });
+      playTone({ freqStart: 587.33, duration: 0.16, delay: 0.09, type: "sine", gain: 0.2 });
+      return;
+    }
+    playTone({ freqStart: 587.33, freqEnd: 1174.66, duration: 0.16, type: "triangle", gain: 0.2 });
   }
 
   function playCaughtSound(isTimeout) {
@@ -649,15 +767,55 @@
     );
   }
 
+  function showToast(message, variant = "boost", duration = 2.2) {
+    gameToast.textContent = message;
+    gameToast.className = `game-toast toast-${variant}`;
+    toastTimer = duration;
+  }
+
+  function hideToast() {
+    toastTimer = 0;
+    gameToast.className = "game-toast hidden";
+  }
+
+  function addFloatingNotice(text, x, y, color) {
+    floatingNotices.push({
+      text,
+      x,
+      y: Math.max(36, y),
+      color,
+      timer: 0.95,
+      maxTimer: 0.95,
+    });
+  }
+
   function loadLevel(index) {
     currentLevelIndex = index;
     const level = getCurrentLevel();
+    levelStartScore = score;
+    levelStartCoins = coinsCollected;
     player = createPlayer(level);
     guards = level.guards.map(createGuard);
+    levelCoins = (level.coins || []).map((c) => ({ x: c.x, y: c.y, radius: 9, collected: false }));
+    levelKey = level.key ? { x: level.key.x, y: level.key.y, radius: 11, collected: false } : null;
+    levelPowerUps = (level.powerUps || []).map((p) => ({
+      type: p.type,
+      x: p.x,
+      y: p.y,
+      radius: 12,
+      collected: false,
+    }));
+    hasKey = !levelKey;
+    doorUnlocked = !levelKey;
     health = MAX_HEALTH;
     invulnerableTimer = 0;
     damageFlashTimer = 0;
     damagePopupTimer = 0;
+    speedBoostTimer = 0;
+    shieldTimer = 0;
+    lockedWarnCooldown = 0;
+    floatingNotices = [];
+    hideToast();
     timeRemaining = level.timeLimit;
     feedbackTimer = 0;
     lastPointsEarned = 0;
@@ -681,6 +839,30 @@
     const clampedLives = Math.max(0, Math.min(STARTING_LIVES, lives));
     livesLabel.textContent =
       "♥".repeat(clampedLives) + "♡".repeat(STARTING_LIVES - clampedLives);
+
+    coinsLabel.textContent = String(coinsCollected);
+
+    const keyMetricEl = keyLabel.parentElement;
+    if (!levelKey) {
+      keyLabel.textContent = "—";
+      keyMetricEl.classList.remove("key-needed", "key-unlocked");
+    } else if (doorUnlocked) {
+      keyLabel.textContent = "1 / 1";
+      keyMetricEl.classList.remove("key-needed");
+      keyMetricEl.classList.add("key-unlocked");
+    } else {
+      keyLabel.textContent = "0 / 1";
+      keyMetricEl.classList.add("key-needed");
+      keyMetricEl.classList.remove("key-unlocked");
+    }
+
+    const powerMetricEl = powerupLabel.parentElement;
+    const activeBoosts = [];
+    if (speedBoostTimer > 0) activeBoosts.push(`Speed ${Math.ceil(speedBoostTimer)}s`);
+    if (shieldTimer > 0) activeBoosts.push(`Shield ${Math.ceil(shieldTimer)}s`);
+    powerupLabel.textContent = activeBoosts.length ? activeBoosts.join(" + ") : "None";
+    powerMetricEl.classList.toggle("powerup-speed", speedBoostTimer > 0);
+    powerMetricEl.classList.toggle("powerup-shield", shieldTimer > 0 && speedBoostTimer <= 0);
 
     const displaySeconds = Math.max(0, Math.ceil(timeRemaining));
     timerLabel.textContent = `${displaySeconds}s`;
@@ -748,6 +930,7 @@
     stopBackgroundMusic();
     keys.clear();
     score = 0;
+    coinsCollected = 0;
     lives = STARTING_LIVES;
     health = MAX_HEALTH;
     selectedLevelIndex = 0;
@@ -767,6 +950,7 @@
     clearScheduledAdvance();
     keys.clear();
     score = 0;
+    coinsCollected = 0;
     lives = STARTING_LIVES;
     health = MAX_HEALTH;
     selectedLevelIndex = levelIndex;
@@ -785,6 +969,7 @@
     if (gameState !== "playing") return;
     keys.clear();
     stopBackgroundMusic();
+    hideToast();
     pauseSummary.textContent = `Level ${currentLevelIndex + 1} / ${LEVELS.length} • Score: ${score} • HP: ${health} • Lives: ${lives}`;
     hideAllOverlays();
     pauseOverlay.classList.remove("hidden");
@@ -804,6 +989,8 @@
     hasUserInteracted = true;
     clearScheduledAdvance();
     keys.clear();
+    score = levelStartScore;
+    coinsCollected = levelStartCoins;
     loadLevel(currentLevelIndex);
     hideAllOverlays();
     setStatus("playing", "INFILTRATING", "status-active");
@@ -826,6 +1013,7 @@
   function triggerGameOver(reason) {
     clearScheduledAdvance();
     stopBackgroundMusic();
+    hideToast();
     feedbackTimer = 0;
     const isTimeout = reason === "timeout";
 
@@ -886,6 +1074,7 @@
   function handleLevelCompleted() {
     clearScheduledAdvance();
     stopBackgroundMusic();
+    hideToast();
     feedbackTimer = 0;
 
     const timeBonus = Math.max(0, Math.ceil(timeRemaining)) * TIME_BONUS_PER_SEC;
@@ -968,14 +1157,16 @@
 
     const prevX = player.x;
     const prevY = player.y;
+    const activeSpeed =
+      speedBoostTimer > 0 ? player.speed * SPEED_BOOST_MULTIPLIER : player.speed;
 
     if (moveX !== 0 || moveY !== 0) {
       const len = Math.hypot(moveX, moveY);
       moveX /= len;
       moveY /= len;
 
-      player.x += moveX * player.speed * dt;
-      player.y += moveY * player.speed * dt;
+      player.x += moveX * activeSpeed * dt;
+      player.y += moveY * activeSpeed * dt;
       player.angle = Math.atan2(moveY, moveX);
     }
 
@@ -1161,7 +1352,65 @@
     );
   }
 
+  function updateCollectibles() {
+    for (const coin of levelCoins) {
+      if (coin.collected) continue;
+      if (Math.hypot(player.x - coin.x, player.y - coin.y) <= player.radius + coin.radius) {
+        coin.collected = true;
+        coinsCollected += 1;
+        score += COIN_POINTS;
+        playCoinSound();
+        addFloatingNotice(`+${COIN_POINTS}`, coin.x, coin.y - 8, "#fde047");
+      }
+    }
+
+    if (levelKey && !levelKey.collected) {
+      if (
+        Math.hypot(player.x - levelKey.x, player.y - levelKey.y) <=
+        player.radius + levelKey.radius
+      ) {
+        levelKey.collected = true;
+        hasKey = true;
+        doorUnlocked = true;
+        playKeySound();
+        addFloatingNotice("KEY + UNLOCKED!", levelKey.x, levelKey.y - 10, "#fde047");
+        showToast("Key collected! Exit door unlocked!", "key", 2.6);
+      }
+    }
+
+    for (const pu of levelPowerUps) {
+      if (pu.collected) continue;
+      if (Math.hypot(player.x - pu.x, player.y - pu.y) <= player.radius + pu.radius) {
+        pu.collected = true;
+        playPowerUpSound(pu.type);
+
+        if (pu.type === "speed") {
+          speedBoostTimer = SPEED_BOOST_DURATION;
+          addFloatingNotice("SPEED BOOST!", pu.x, pu.y - 10, "#38bdf8");
+          showToast("Speed Boost active (6s)!", "boost", 2.0);
+        } else if (pu.type === "shield") {
+          shieldTimer = SHIELD_DURATION;
+          addFloatingNotice("SHIELD ON!", pu.x, pu.y - 10, "#a78bfa");
+          showToast("Shield active — protected from guards (6s)!", "boost", 2.2);
+        } else if (pu.type === "health") {
+          if (health < MAX_HEALTH) {
+            const healed = Math.min(MAX_HEALTH - health, HEALTH_PACK_HEAL);
+            health = Math.min(MAX_HEALTH, health + HEALTH_PACK_HEAL);
+            addFloatingNotice(`+${healed} HP`, pu.x, pu.y - 10, "#4ade80");
+            showToast(`Restored +${healed} HP!`, "boost", 1.8);
+          } else {
+            score += HEALTH_PACK_BONUS_POINTS;
+            addFloatingNotice(`+${HEALTH_PACK_BONUS_POINTS} PTS`, pu.x, pu.y - 10, "#4ade80");
+            showToast(`Full HP bonus (+${HEALTH_PACK_BONUS_POINTS} pts)!`, "boost", 1.8);
+          }
+        }
+      }
+    }
+  }
+
   function update(dt) {
+    animTime += dt;
+
     if (gameState !== "playing") {
       if (
         gameState === "caught" ||
@@ -1180,6 +1429,21 @@
     invulnerableTimer = Math.max(0, invulnerableTimer - dt);
     damageFlashTimer = Math.max(0, damageFlashTimer - dt);
     damagePopupTimer = Math.max(0, damagePopupTimer - dt);
+    speedBoostTimer = Math.max(0, speedBoostTimer - dt);
+    shieldTimer = Math.max(0, shieldTimer - dt);
+    lockedWarnCooldown = Math.max(0, lockedWarnCooldown - dt);
+
+    if (toastTimer > 0) {
+      toastTimer = Math.max(0, toastTimer - dt);
+      if (toastTimer <= 0) hideToast();
+    }
+
+    for (let i = floatingNotices.length - 1; i >= 0; i--) {
+      floatingNotices[i].timer -= dt;
+      if (floatingNotices[i].timer <= 0) {
+        floatingNotices.splice(i, 1);
+      }
+    }
 
     if (damageFlashTimer <= 0) {
       for (const guard of guards) {
@@ -1195,18 +1459,26 @@
     }
 
     updatePlayer(dt, level);
+    updateCollectibles();
+    updateHud();
+
     for (const guard of guards) {
       updateGuard(guard, dt);
     }
 
-    if (invulnerableTimer <= 0 && checkPlayerDetection(level)) {
+    if (invulnerableTimer <= 0 && shieldTimer <= 0 && checkPlayerDetection(level)) {
       if (handlePlayerHit(level)) {
         return;
       }
     }
 
     if (isPlayerInGoal(level)) {
-      handleLevelCompleted();
+      if (doorUnlocked) {
+        handleLevelCompleted();
+      } else if (lockedWarnCooldown <= 0) {
+        lockedWarnCooldown = 1.6;
+        showToast("Exit locked! Collect the golden Key first.", "warn", 2.0);
+      }
     }
   }
 
@@ -1497,6 +1769,102 @@
     }
   }
 
+  function drawCollectibles() {
+    const bob = Math.sin(animTime * 4) * 2;
+
+    for (const coin of levelCoins) {
+      if (coin.collected) continue;
+      ctx.save();
+      ctx.translate(coin.x, coin.y + bob);
+      ctx.beginPath();
+      ctx.arc(0, 0, coin.radius, 0, Math.PI * 2);
+      ctx.fillStyle = "#facc15";
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = "#fef08a";
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(0, 0, coin.radius * 0.42, 0, Math.PI * 2);
+      ctx.strokeStyle = "#ca8a04";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    if (levelKey && !levelKey.collected) {
+      ctx.save();
+      ctx.translate(levelKey.x, levelKey.y + bob);
+
+      // Glow ring
+      ctx.beginPath();
+      ctx.arc(0, 0, levelKey.radius + 4, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(250, 204, 21, 0.16)";
+      ctx.fill();
+
+      // Key bow + shaft + teeth
+      ctx.strokeStyle = "#fde047";
+      ctx.fillStyle = "#eab308";
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.arc(-4, 0, 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(1, 0);
+      ctx.lineTo(10, 0);
+      ctx.moveTo(6, 0);
+      ctx.lineTo(6, 4);
+      ctx.moveTo(9, 0);
+      ctx.lineTo(9, 4);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    for (const pu of levelPowerUps) {
+      if (pu.collected) continue;
+      ctx.save();
+      ctx.translate(pu.x, pu.y + bob);
+
+      const isSpeed = pu.type === "speed";
+      const isShield = pu.type === "shield";
+      const bg = isSpeed ? "rgba(56, 189, 248, 0.22)" : isShield ? "rgba(167, 139, 250, 0.22)" : "rgba(34, 197, 94, 0.22)";
+      const stroke = isSpeed ? "#38bdf8" : isShield ? "#a78bfa" : "#4ade80";
+
+      ctx.beginPath();
+      ctx.arc(0, 0, pu.radius, 0, Math.PI * 2);
+      ctx.fillStyle = bg;
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = stroke;
+      ctx.stroke();
+
+      ctx.fillStyle = stroke;
+      ctx.font = "700 11px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      const icon = isSpeed ? "⚡" : isShield ? "◈" : "+";
+      ctx.fillText(icon, 0, 0.5);
+      ctx.restore();
+    }
+  }
+
+  function drawFloatingNotices() {
+    for (const n of floatingNotices) {
+      const progress = 1 - n.timer / n.maxTimer;
+      const alpha = Math.max(0, Math.min(1, n.timer * 1.6));
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = n.color;
+      ctx.font = "700 12px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "bottom";
+      ctx.fillText(n.text, n.x, n.y - progress * 16);
+      ctx.restore();
+    }
+  }
+
   function render() {
     const level = getCurrentLevel();
 
@@ -1522,14 +1890,34 @@
       "rgba(56, 189, 248, 0.45)",
       "START"
     );
-    drawZone(
-      level.goalZone,
-      gameState === "level_complete" || gameState === "won"
-        ? "rgba(34, 197, 94, 0.32)"
-        : "rgba(34, 197, 94, 0.12)",
-      "rgba(34, 197, 94, 0.7)",
-      "EXIT"
-    );
+
+    if (!doorUnlocked) {
+      drawZone(
+        level.goalZone,
+        "rgba(245, 158, 11, 0.14)",
+        "rgba(245, 158, 11, 0.78)",
+        "LOCKED"
+      );
+      // Draw locked gate bar across left entrance of goal zone
+      ctx.save();
+      ctx.strokeStyle = "#f59e0b";
+      ctx.lineWidth = 4;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      ctx.moveTo(level.goalZone.x, level.goalZone.y + 4);
+      ctx.lineTo(level.goalZone.x, level.goalZone.y + level.goalZone.h - 4);
+      ctx.stroke();
+      ctx.restore();
+    } else {
+      drawZone(
+        level.goalZone,
+        gameState === "level_complete" || gameState === "won"
+          ? "rgba(34, 197, 94, 0.32)"
+          : "rgba(34, 197, 94, 0.12)",
+        "rgba(34, 197, 94, 0.7)",
+        "EXIT"
+      );
+    }
 
     for (const guard of guards) {
       drawPatrolRoute(guard);
@@ -1539,6 +1927,29 @@
     }
 
     drawWalls(level);
+    drawCollectibles();
+
+    if (gameState === "playing" && shieldTimer > 0) {
+      const pulse = 0.5 + 0.5 * Math.sin(animTime * 10);
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(player.x, player.y, player.radius + 7, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(167, 139, 250, ${0.5 + pulse * 0.45})`;
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    if (gameState === "playing" && speedBoostTimer > 0) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(player.x, player.y, player.radius + 4, 0, Math.PI * 2);
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.65)";
+      ctx.lineWidth = 2;
+      ctx.setLineDash([4, 4]);
+      ctx.stroke();
+      ctx.restore();
+    }
 
     ctx.save();
     if (gameState === "playing" && invulnerableTimer > 0) {
@@ -1562,6 +1973,7 @@
     }
 
     drawDamageFeedback();
+    drawFloatingNotices();
     drawStateFeedback();
   }
 

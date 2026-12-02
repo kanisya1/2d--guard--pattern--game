@@ -5,14 +5,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>2D Guard Pattern Game</title>
-  <link rel="stylesheet" href="style.css?v=6" />
+  <link rel="stylesheet" href="style.css?v=7" />
 </head>
 
 <body>
   <main class="game-shell">
     <header class="hud">
       <div class="hud-left">
-        <span class="badge">PHASE 6</span>
+        <span class="badge">PHASE 7</span>
         <div class="title-group">
           <h1 class="game-title">2D Guard Pattern Game</h1>
           <span id="sector-label" class="sector-label">Sector 1: Courtyard</span>
@@ -33,6 +33,15 @@
         <span class="hud-metric hud-lives" title="Remaining Lives">
           Lives <strong id="lives-label">♥♥♥</strong>
         </span>
+        <span class="hud-metric hud-coins" title="Collected Coins">
+          Coins <strong id="coins-label">0</strong>
+        </span>
+        <span class="hud-metric hud-key" title="Door Key Status">
+          Key <strong id="key-label">—</strong>
+        </span>
+        <span class="hud-metric hud-powerup" title="Active Power-Up">
+          Boost <strong id="powerup-label">None</strong>
+        </span>
         <span id="status-pill" class="status-pill status-ready">MENU</span>
       </div>
 
@@ -51,6 +60,7 @@
 
     <section id="stage-wrapper" class="stage-wrapper" aria-label="Game Arena">
       <canvas id="game-canvas" width="800" height="500"></canvas>
+      <div id="game-toast" class="game-toast hidden" role="status" aria-live="polite"></div>
 
       <!-- Main Menu Overlay -->
       <div id="main-menu-overlay" class="overlay">
@@ -139,7 +149,8 @@
           <ul class="instructions-list">
             <li><strong>Move:</strong> Use <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> to steer your operative. Press <kbd>P</kbd> or <kbd>Esc</kbd> to pause.</li>
             <li><strong>Avoid Guards:</strong> Stay outside yellow vision cones and do not touch guards. Being caught deals <strong>50 damage</strong> (with brief invulnerability); losing all health costs <strong>1 life</strong> out of <strong>3</strong>.</li>
-            <li><strong>Complete a Level:</strong> Reach the green <strong>EXIT</strong> zone undetected to clear the sector and advance automatically.</li>
+            <li><strong>Complete a Level:</strong> Reach the green <strong>EXIT</strong> zone undetected. On locked sectors, collect the golden <strong>Key</strong> first to unlock the exit door.</li>
+            <li><strong>Collectibles &amp; Boosts:</strong> Grab gold coins (<strong>+25 pts</strong>) and temporary power-ups: <strong>Speed</strong>, <strong>Shield</strong>, and <strong>+50 HP</strong> medkits.</li>
             <li><strong>Score:</strong> Your score starts at <strong>0</strong>. Each cleared level awards <strong>100</strong> base points plus <strong>5</strong> bonus points per second left, carried across all 6 levels.</li>
             <li><strong>Timer:</strong> Each level has a countdown limit. Pausing freezes the timer; if it hits <strong>0s</strong>, the mission ends in Game Over.</li>
           </ul>
@@ -187,12 +198,13 @@
     <footer class="legend">
       <span><i class="dot dot-player"></i> Operative (You)</span>
       <span><i class="dot dot-guard"></i> Guard &amp; Vision Cone</span>
-      <span><i class="dot dot-route"></i> Visible Patrol Route</span>
+      <span><i class="dot dot-coin"></i> Coin (+25) &amp; Key</span>
+      <span><i class="dot dot-powerup"></i> Power-Up</span>
       <span><i class="dot dot-goal"></i> Extraction Zone</span>
     </footer>
   </main>
 
-  <script src="game.js?v=6"></script>
+  <script src="game.js?v=7"></script>
 </body>
 
 </html>
