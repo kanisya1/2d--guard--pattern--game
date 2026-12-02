@@ -19,6 +19,7 @@
   const statusPill = document.getElementById("status-pill");
 
   const startBtn = document.getElementById("start-btn");
+  const soundBtn = document.getElementById("sound-btn");
   const restartBtn = document.getElementById("restart-btn");
   const resultRestartBtn = document.getElementById("result-restart-btn");
 
@@ -31,6 +32,8 @@
   const BASE_LEVEL_POINTS = 100;
   const TIME_BONUS_PER_SEC = 5;
   const LEVEL_ADVANCE_DELAY_MS = 1800;
+  const MASTER_VOLUME = 0.22;
+  const STEP_SOUND_INTERVAL = 0.23;
 
   // All 6 levels with distinct, learnable patrol patterns and progressive difficulty
   const LEVELS = [
@@ -293,8 +296,167 @@
   let timeRemaining = LEVELS[0].timeLimit;
   let nextLevelTimeoutId = null;
 
+  let soundEnabled = true;
+  let hasUserInteracted = false;
+  let audioCtx = null;
+  let masterGain = null;
+  let stepSoundCooldown = 0;
+
   let player = null;
   let guards = [];
+
+  function ensureAudioReady() {
+    if (!hasUserInteracted || !soundEnabled) return false;
+
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return false;
+
+      if (!audioCtx) {
+        audioCtx = new AudioCtx();
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = MASTER_VOLUME;
+        masterGain.connect(audioCtx.destination);
+      }
+
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+
+      if (masterGain) {
+        masterGain.gain.setValueAtTime(MASTER_VOLUME, audioCtx.currentTime);
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function playTone({
+    freqStart,
+    freqEnd = freqStart,
+    duration = 0.12,
+    delay = 0,
+    type = "sine",
+    gain = 0.25,
+    filterFreq = null,
+  }) {
+    if (!ensureAudioReady() || !audioCtx || !masterGain) return;
+
+    try {
+      const startTime = audioCtx.currentTime + delay;
+      const osc = audioCtx.createOscillator();
+      const env = audioCtx.createGain();
+
+      osc.type = type;
+      osc.frequency.setValueAtTime(freqStart, startTime);
+      if (freqEnd !== freqStart) {
+        osc.frequency.exponentialRampToValueAtTime(
+          Math.max(20, freqEnd),
+          startTime + duration
+        );
+      }
+
+      env.gain.setValueAtTime(0.0001, startTime);
+      env.gain.linearRampToValueAtTime(gain, startTime + Math.min(0.015, duration * 0.25));
+      env.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+
+      if (filterFreq) {
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = "lowpass";
+        filter.frequency.setValueAtTime(filterFreq, startTime);
+        osc.connect(filter);
+        filter.connect(env);
+      } else {
+        osc.connect(env);
+      }
+
+      env.connect(masterGain);
+      osc.start(startTime);
+      osc.stop(startTime + duration + 0.02);
+    } catch {
+      // Ignore audio scheduling errors so gameplay never breaks
+    }
+  }
+
+  function playStepSound() {
+    playTone({
+      freqStart: 145,
+      freqEnd: 75,
+      duration: 0.055,
+      type: "triangle",
+      gain: 0.14,
+      filterFreq: 420,
+    });
+  }
+
+  function playCaughtSound(isTimeout) {
+    if (isTimeout) {
+      playTone({ freqStart: 360, freqEnd: 220, duration: 0.16, type: "triangle", gain: 0.24 });
+      playTone({ freqStart: 240, freqEnd: 150, duration: 0.22, delay: 0.14, type: "triangle", gain: 0.24 });
+      return;
+    }
+
+    playTone({
+      freqStart: 480,
+      freqEnd: 240,
+      duration: 0.18,
+      type: "sawtooth",
+      gain: 0.2,
+      filterFreq: 1100,
+    });
+    playTone({
+      freqStart: 330,
+      freqEnd: 165,
+      duration: 0.24,
+      delay: 0.13,
+      type: "sawtooth",
+      gain: 0.2,
+      filterFreq: 900,
+    });
+  }
+
+  function playLevelCompleteSound() {
+    playTone({ freqStart: 523.25, duration: 0.12, delay: 0, type: "sine", gain: 0.24 });
+    playTone({ freqStart: 659.25, duration: 0.12, delay: 0.08, type: "sine", gain: 0.25 });
+    playTone({ freqStart: 783.99, duration: 0.2, delay: 0.16, type: "triangle", gain: 0.26 });
+  }
+
+  function playVictorySound() {
+    playTone({ freqStart: 523.25, duration: 0.12, delay: 0, type: "triangle", gain: 0.24 });
+    playTone({ freqStart: 659.25, duration: 0.12, delay: 0.09, type: "triangle", gain: 0.25 });
+    playTone({ freqStart: 783.99, duration: 0.14, delay: 0.18, type: "triangle", gain: 0.26 });
+    playTone({ freqStart: 1046.5, duration: 0.34, delay: 0.27, type: "sine", gain: 0.28 });
+  }
+
+  function playStartSound() {
+    playTone({ freqStart: 440, freqEnd: 587.33, duration: 0.08, type: "sine", gain: 0.14 });
+  }
+
+  function updateSoundButton() {
+    soundBtn.textContent = soundEnabled ? "Sound: ON" : "Sound: OFF";
+    soundBtn.setAttribute("aria-pressed", String(soundEnabled));
+    soundBtn.classList.toggle("sound-off", !soundEnabled);
+  }
+
+  function toggleSound() {
+    hasUserInteracted = true;
+    soundEnabled = !soundEnabled;
+    updateSoundButton();
+
+    if (!soundEnabled && masterGain && audioCtx) {
+      try {
+        masterGain.gain.setValueAtTime(0, audioCtx.currentTime);
+      } catch {
+        // Ignore gain update errors
+      }
+      return;
+    }
+
+    if (soundEnabled) {
+      playStartSound();
+    }
+  }
 
   function getCurrentLevel() {
     return LEVELS[currentLevelIndex];
@@ -360,6 +522,7 @@
     timeRemaining = level.timeLimit;
     feedbackTimer = 0;
     lastPointsEarned = 0;
+    stepSoundCooldown = 0;
     updateHud();
   }
 
@@ -383,6 +546,7 @@
   }
 
   function startNewGame() {
+    hasUserInteracted = true;
     clearScheduledAdvance();
     keys.clear();
     score = 0;
@@ -390,6 +554,7 @@
     startOverlay.classList.add("hidden");
     resultOverlay.classList.add("hidden");
     setStatus("playing", "INFILTRATING", "status-active");
+    playStartSound();
   }
 
   function advanceToNextLevel() {
@@ -408,6 +573,7 @@
     const isTimeout = reason === "timeout";
 
     setStatus(reason, isTimeout ? "TIME UP" : "DETECTED", "status-caught");
+    playCaughtSound(isTimeout);
     resultKicker.textContent = isTimeout ? "TIME EXPIRED" : "ALERT TRIGGERED";
     resultKicker.className = "overlay-kicker danger";
     resultTitle.textContent = "Game Over";
@@ -435,6 +601,7 @@
 
     if (isFinalLevel) {
       setStatus("won", "VICTORY", "status-won");
+      playVictorySound();
       resultKicker.textContent = `ALL ${LEVELS.length} LEVELS CLEARED`;
       resultKicker.className = "overlay-kicker success";
       resultTitle.textContent = "Congratulations!";
@@ -448,6 +615,7 @@
     }
 
     setStatus("level_complete", "CLEARED", "status-won");
+    playLevelCompleteSound();
     resultKicker.textContent = `LEVEL ${currentLevelIndex + 1} OF ${LEVELS.length}`;
     resultKicker.className = "overlay-kicker success";
     resultTitle.textContent = "Level Completed!";
@@ -500,6 +668,9 @@
     if (keys.has("KeyA") || keys.has("ArrowLeft")) moveX -= 1;
     if (keys.has("KeyD") || keys.has("ArrowRight")) moveX += 1;
 
+    const prevX = player.x;
+    const prevY = player.y;
+
     if (moveX !== 0 || moveY !== 0) {
       const len = Math.hypot(moveX, moveY);
       moveX /= len;
@@ -520,6 +691,13 @@
 
     for (const wall of level.walls) {
       resolveCircleRect(player, wall);
+    }
+
+    stepSoundCooldown = Math.max(0, stepSoundCooldown - dt);
+    const movedDistance = Math.hypot(player.x - prevX, player.y - prevY);
+    if (movedDistance > 0.25 && stepSoundCooldown <= 0) {
+      playStepSound();
+      stepSoundCooldown = STEP_SOUND_INTERVAL;
     }
   }
 
@@ -1046,6 +1224,8 @@
   }
 
   window.addEventListener("keydown", (event) => {
+    hasUserInteracted = true;
+
     if (
       ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(
         event.code
@@ -1056,7 +1236,9 @@
 
     keys.add(event.code);
 
-    if (event.code === "KeyR" && gameState !== "start") {
+    if (event.code === "KeyM" && !event.repeat) {
+      toggleSound();
+    } else if (event.code === "KeyR" && !event.repeat && gameState !== "start") {
       startNewGame();
     } else if (
       (event.code === "Enter" || event.code === "Space") &&
@@ -1078,9 +1260,11 @@
   });
 
   startBtn.addEventListener("click", startNewGame);
+  soundBtn.addEventListener("click", toggleSound);
   restartBtn.addEventListener("click", startNewGame);
   resultRestartBtn.addEventListener("click", startNewGame);
 
+  updateSoundButton();
   loadLevel(0);
   render();
   requestAnimationFrame(loop);

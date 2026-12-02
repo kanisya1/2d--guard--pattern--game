@@ -306,6 +306,17 @@ kbd {
   font-size: 0.85rem;
 }
 
+.btn-sound {
+  border-color: rgba(56, 189, 248, 0.45);
+  color: var(--accent-cyan);
+}
+
+.btn-sound.sound-off {
+  border-color: #32465e;
+  color: var(--text-muted);
+  opacity: 0.85;
+}
+
 .legend {
   display: flex;
   flex-wrap: wrap;

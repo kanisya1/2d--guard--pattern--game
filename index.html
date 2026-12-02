@@ -5,14 +5,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>G0329: Guard Pattern Game</title>
-  <link rel="stylesheet" href="style.css?v=3" />
+  <link rel="stylesheet" href="style.css?v=4" />
 </head>
 
 <body>
   <main class="game-shell">
     <header class="hud">
       <div class="hud-left">
-        <span class="badge">PHASE 3</span>
+        <span class="badge">PHASE 4</span>
         <div class="title-group">
           <h1 class="game-title">G0329: Guard Pattern</h1>
           <span id="sector-label" class="sector-label">Sector 1: Courtyard</span>
@@ -27,6 +27,9 @@
       </div>
 
       <div class="hud-right">
+        <button id="sound-btn" class="btn btn-secondary btn-sound" type="button" aria-pressed="true" title="Toggle Sound (M)">
+          Sound: ON
+        </button>
         <button id="restart-btn" class="btn btn-secondary" type="button" title="Restart Game (R)">
           Restart
         </button>
@@ -49,7 +52,7 @@
           <div class="controls-box">
             <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd>
               Move</div>
-            <div><kbd>R</kbd> Quick Restart</div>
+            <div><kbd>R</kbd> Quick Restart &nbsp;•&nbsp; <kbd>M</kbd> Sound ON/OFF</div>
           </div>
 
           <button id="start-btn" class="btn btn-primary" type="button">Start Mission</button>
@@ -78,7 +81,7 @@
     </footer>
   </main>
 
-  <script src="game.js?v=3"></script>
+  <script src="game.js?v=4"></script>
 </body>
 
 </html>
