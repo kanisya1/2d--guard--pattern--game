@@ -5,8 +5,16 @@
   const ctx = canvas.getContext("2d");
 
   const stageWrapper = document.getElementById("stage-wrapper");
-  const startOverlay = document.getElementById("start-overlay");
+  const mainMenuOverlay = document.getElementById("main-menu-overlay");
+  const levelSelectOverlay = document.getElementById("level-select-overlay");
+  const settingsOverlay = document.getElementById("settings-overlay");
+  const instructionsOverlay = document.getElementById("instructions-overlay");
+  const pauseOverlay = document.getElementById("pause-overlay");
   const resultOverlay = document.getElementById("result-overlay");
+
+  const levelGrid = document.getElementById("level-grid");
+  const pauseSummary = document.getElementById("pause-summary");
+
   const resultKicker = document.getElementById("result-kicker");
   const resultTitle = document.getElementById("result-title");
   const resultDesc = document.getElementById("result-desc");
@@ -18,10 +26,29 @@
   const timerLabel = document.getElementById("timer-label");
   const statusPill = document.getElementById("status-pill");
 
-  const startBtn = document.getElementById("start-btn");
+  const playBtn = document.getElementById("play-btn");
+  const levelsBtn = document.getElementById("levels-btn");
+  const settingsBtn = document.getElementById("settings-btn");
+  const instructionsBtn = document.getElementById("instructions-btn");
+  const levelsBackBtn = document.getElementById("levels-back-btn");
+  const settingsBackBtn = document.getElementById("settings-back-btn");
+  const instructionsBackBtn = document.getElementById("instructions-back-btn");
+
+  const settingsSoundBtn = document.getElementById("settings-sound-btn");
+  const settingsMusicBtn = document.getElementById("settings-music-btn");
+  const volumeSlider = document.getElementById("volume-slider");
+  const volumeValue = document.getElementById("volume-value");
+
+  const pauseBtn = document.getElementById("pause-btn");
   const soundBtn = document.getElementById("sound-btn");
   const restartBtn = document.getElementById("restart-btn");
+
+  const resumeBtn = document.getElementById("resume-btn");
+  const pauseRestartBtn = document.getElementById("pause-restart-btn");
+  const pauseMenuBtn = document.getElementById("pause-menu-btn");
+
   const resultRestartBtn = document.getElementById("result-restart-btn");
+  const resultMenuBtn = document.getElementById("result-menu-btn");
 
   const ARENA = {
     width: canvas.width,
@@ -32,8 +59,9 @@
   const BASE_LEVEL_POINTS = 100;
   const TIME_BONUS_PER_SEC = 5;
   const LEVEL_ADVANCE_DELAY_MS = 1800;
-  const MASTER_VOLUME = 0.22;
+  const BASE_MAX_VOLUME = 0.3;
   const STEP_SOUND_INTERVAL = 0.23;
+  const MUSIC_PULSE_MS = 1400;
 
   // All 6 levels with distinct, learnable patrol patterns and progressive difficulty
   const LEVELS = [
@@ -285,28 +313,40 @@
 
   const keys = new Set();
 
-  // "start" | "playing" | "level_complete" | "caught" | "timeout" | "won"
-  let gameState = "start";
+  // "menu" | "playing" | "paused" | "level_complete" | "caught" | "timeout" | "won"
+  let gameState = "menu";
   let lastTimestamp = 0;
   let feedbackTimer = 0;
   let lastPointsEarned = 0;
 
+  let selectedLevelIndex = 0;
   let currentLevelIndex = 0;
   let score = 0;
   let timeRemaining = LEVELS[0].timeLimit;
   let nextLevelTimeoutId = null;
 
   let soundEnabled = true;
+  let musicEnabled = true;
+  let masterVolume = 0.7;
   let hasUserInteracted = false;
   let audioCtx = null;
   let masterGain = null;
+  let musicIntervalId = null;
+  let musicStep = 0;
   let stepSoundCooldown = 0;
 
   let player = null;
   let guards = [];
 
-  function ensureAudioReady() {
-    if (!hasUserInteracted || !soundEnabled) return false;
+  function getEffectiveVolume() {
+    if (!soundEnabled && !musicEnabled) return 0;
+    return BASE_MAX_VOLUME * masterVolume;
+  }
+
+  function ensureAudioReady(requireSfx = true) {
+    if (!hasUserInteracted) return false;
+    if (requireSfx && !soundEnabled) return false;
+    if (masterVolume <= 0) return false;
 
     try {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -315,7 +355,7 @@
       if (!audioCtx) {
         audioCtx = new AudioCtx();
         masterGain = audioCtx.createGain();
-        masterGain.gain.value = MASTER_VOLUME;
+        masterGain.gain.value = getEffectiveVolume();
         masterGain.connect(audioCtx.destination);
       }
 
@@ -324,7 +364,7 @@
       }
 
       if (masterGain) {
-        masterGain.gain.setValueAtTime(MASTER_VOLUME, audioCtx.currentTime);
+        masterGain.gain.setValueAtTime(getEffectiveVolume(), audioCtx.currentTime);
       }
       return true;
     } catch {
@@ -340,8 +380,11 @@
     type = "sine",
     gain = 0.25,
     filterFreq = null,
+    isMusic = false,
   }) {
-    if (!ensureAudioReady() || !audioCtx || !masterGain) return;
+    if (isMusic && !musicEnabled) return;
+    if (!isMusic && !soundEnabled) return;
+    if (!ensureAudioReady(!isMusic) || !audioCtx || !masterGain) return;
 
     try {
       const startTime = audioCtx.currentTime + delay;
@@ -358,7 +401,7 @@
       }
 
       env.gain.setValueAtTime(0.0001, startTime);
-      env.gain.linearRampToValueAtTime(gain, startTime + Math.min(0.015, duration * 0.25));
+      env.gain.linearRampToValueAtTime(gain, startTime + Math.min(0.02, duration * 0.25));
       env.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
 
       if (filterFreq) {
@@ -376,6 +419,37 @@
       osc.stop(startTime + duration + 0.02);
     } catch {
       // Ignore audio scheduling errors so gameplay never breaks
+    }
+  }
+
+  function playMusicPulse() {
+    if (gameState !== "playing" || !musicEnabled || !hasUserInteracted) return;
+    const notes = [110, 130.81, 98, 123.47];
+    const freq = notes[musicStep % notes.length];
+    musicStep += 1;
+
+    playTone({
+      freqStart: freq,
+      duration: 0.75,
+      type: "sine",
+      gain: 0.08,
+      filterFreq: 340,
+      isMusic: true,
+    });
+  }
+
+  function startBackgroundMusic() {
+    if (musicIntervalId !== null) return;
+    if (!musicEnabled || !hasUserInteracted) return;
+
+    playMusicPulse();
+    musicIntervalId = setInterval(playMusicPulse, MUSIC_PULSE_MS);
+  }
+
+  function stopBackgroundMusic() {
+    if (musicIntervalId !== null) {
+      clearInterval(musicIntervalId);
+      musicIntervalId = null;
     }
   }
 
@@ -433,29 +507,62 @@
     playTone({ freqStart: 440, freqEnd: 587.33, duration: 0.08, type: "sine", gain: 0.14 });
   }
 
-  function updateSoundButton() {
+  function updateAudioControlsUI() {
     soundBtn.textContent = soundEnabled ? "Sound: ON" : "Sound: OFF";
     soundBtn.setAttribute("aria-pressed", String(soundEnabled));
     soundBtn.classList.toggle("sound-off", !soundEnabled);
+
+    settingsSoundBtn.textContent = soundEnabled ? "ON" : "OFF";
+    settingsSoundBtn.setAttribute("aria-pressed", String(soundEnabled));
+    settingsSoundBtn.classList.toggle("sound-off", !soundEnabled);
+
+    settingsMusicBtn.textContent = musicEnabled ? "ON" : "OFF";
+    settingsMusicBtn.setAttribute("aria-pressed", String(musicEnabled));
+    settingsMusicBtn.classList.toggle("sound-off", !musicEnabled);
+
+    const pct = Math.round(masterVolume * 100);
+    volumeSlider.value = String(pct);
+    volumeValue.textContent = `${pct}%`;
+  }
+
+  function applyMasterGain() {
+    if (masterGain && audioCtx) {
+      try {
+        masterGain.gain.setValueAtTime(getEffectiveVolume(), audioCtx.currentTime);
+      } catch {
+        // Ignore gain update errors
+      }
+    }
   }
 
   function toggleSound() {
     hasUserInteracted = true;
     soundEnabled = !soundEnabled;
-    updateSoundButton();
-
-    if (!soundEnabled && masterGain && audioCtx) {
-      try {
-        masterGain.gain.setValueAtTime(0, audioCtx.currentTime);
-      } catch {
-        // Ignore gain update errors
-      }
-      return;
-    }
+    updateAudioControlsUI();
+    applyMasterGain();
 
     if (soundEnabled) {
       playStartSound();
     }
+  }
+
+  function toggleMusic() {
+    hasUserInteracted = true;
+    musicEnabled = !musicEnabled;
+    updateAudioControlsUI();
+
+    if (!musicEnabled) {
+      stopBackgroundMusic();
+    } else if (gameState === "playing") {
+      startBackgroundMusic();
+    }
+  }
+
+  function setVolumeFromSlider(percentValue) {
+    hasUserInteracted = true;
+    masterVolume = Math.max(0, Math.min(1, Number(percentValue) / 100));
+    updateAudioControlsUI();
+    applyMasterGain();
   }
 
   function getCurrentLevel() {
@@ -537,24 +644,124 @@
     timerLabel.classList.toggle("timer-low", displaySeconds <= 10 && gameState === "playing");
   }
 
+  function hideAllOverlays() {
+    mainMenuOverlay.classList.add("hidden");
+    levelSelectOverlay.classList.add("hidden");
+    settingsOverlay.classList.add("hidden");
+    instructionsOverlay.classList.add("hidden");
+    pauseOverlay.classList.add("hidden");
+    resultOverlay.classList.add("hidden");
+  }
+
+  function updateHudButtons() {
+    const inRun =
+      gameState === "playing" ||
+      gameState === "paused" ||
+      gameState === "level_complete";
+    pauseBtn.classList.toggle("hidden", gameState !== "playing" && gameState !== "paused");
+    pauseBtn.textContent = gameState === "paused" ? "Resume" : "Pause";
+    restartBtn.classList.toggle("hidden", !inRun && gameState !== "caught" && gameState !== "timeout" && gameState !== "won");
+  }
+
   function setStatus(state, text, pillClass) {
     gameState = state;
     statusPill.textContent = text;
     statusPill.className = `status-pill ${pillClass}`;
     updateStageFeedbackClass();
+    updateHudButtons();
     updateHud();
   }
 
-  function startNewGame() {
+  function renderLevelSelectionGrid() {
+    levelGrid.innerHTML = "";
+    LEVELS.forEach((lvl, idx) => {
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = `level-card${idx === selectedLevelIndex ? " is-current" : ""}`;
+      const guardLabel = lvl.guards.length === 1 ? "1 Guard" : `${lvl.guards.length} Guards`;
+      const currentTag =
+        idx === selectedLevelIndex ? '<span class="level-card-tag">CURRENT</span>' : "";
+
+      card.innerHTML = `
+        <div class="level-card-head">
+          <span>Level ${idx + 1}</span>
+          ${currentTag}
+        </div>
+        <div class="level-card-title">${lvl.name.replace(/^Sector \d+:\s*/, "")}</div>
+        <div class="level-card-meta">${guardLabel} • ${lvl.timeLimit}s</div>
+      `;
+
+      card.addEventListener("click", () => {
+        selectedLevelIndex = idx;
+        startGameAtLevel(idx);
+      });
+
+      levelGrid.appendChild(card);
+    });
+  }
+
+  function showMainMenu() {
+    clearScheduledAdvance();
+    stopBackgroundMusic();
+    keys.clear();
+    score = 0;
+    selectedLevelIndex = 0;
+    loadLevel(0);
+    hideAllOverlays();
+    mainMenuOverlay.classList.remove("hidden");
+    setStatus("menu", "MENU", "status-ready");
+  }
+
+  function openMenuOverlay(overlayEl) {
+    hideAllOverlays();
+    overlayEl.classList.remove("hidden");
+  }
+
+  function startGameAtLevel(levelIndex) {
     hasUserInteracted = true;
     clearScheduledAdvance();
     keys.clear();
     score = 0;
-    loadLevel(0);
-    startOverlay.classList.add("hidden");
-    resultOverlay.classList.add("hidden");
+    selectedLevelIndex = levelIndex;
+    loadLevel(levelIndex);
+    hideAllOverlays();
     setStatus("playing", "INFILTRATING", "status-active");
     playStartSound();
+    startBackgroundMusic();
+  }
+
+  function startNewGame() {
+    startGameAtLevel(0);
+  }
+
+  function pauseGame() {
+    if (gameState !== "playing") return;
+    keys.clear();
+    stopBackgroundMusic();
+    pauseSummary.textContent = `Level ${currentLevelIndex + 1} / ${LEVELS.length} (${getCurrentLevel().name}) • Score: ${score}`;
+    hideAllOverlays();
+    pauseOverlay.classList.remove("hidden");
+    setStatus("paused", "PAUSED", "status-paused");
+  }
+
+  function resumeGame() {
+    if (gameState !== "paused") return;
+    hasUserInteracted = true;
+    hideAllOverlays();
+    setStatus("playing", "INFILTRATING", "status-active");
+    startBackgroundMusic();
+  }
+
+  function restartCurrentLevel() {
+    if (gameState !== "paused" && gameState !== "playing") return;
+    hasUserInteracted = true;
+    clearScheduledAdvance();
+    keys.clear();
+    loadLevel(currentLevelIndex);
+    hideAllOverlays();
+    setStatus("playing", "INFILTRATING", "status-active");
+    playStartSound();
+    startBackgroundMusic();
   }
 
   function advanceToNextLevel() {
@@ -563,12 +770,15 @@
 
     keys.clear();
     loadLevel(currentLevelIndex + 1);
-    resultOverlay.classList.add("hidden");
+    selectedLevelIndex = currentLevelIndex;
+    hideAllOverlays();
     setStatus("playing", "INFILTRATING", "status-active");
+    startBackgroundMusic();
   }
 
   function triggerGameOver(reason) {
     clearScheduledAdvance();
+    stopBackgroundMusic();
     feedbackTimer = 0;
     const isTimeout = reason === "timeout";
 
@@ -585,11 +795,13 @@
     resultScore.classList.remove("hidden");
     resultRestartBtn.textContent = "Restart Game";
     resultRestartBtn.classList.remove("hidden");
+    resultMenuBtn.classList.remove("hidden");
     resultOverlay.classList.remove("hidden");
   }
 
   function handleLevelCompleted() {
     clearScheduledAdvance();
+    stopBackgroundMusic();
     feedbackTimer = 0;
 
     const timeBonus = Math.max(0, Math.ceil(timeRemaining)) * TIME_BONUS_PER_SEC;
@@ -610,6 +822,7 @@
       resultScore.classList.remove("hidden");
       resultRestartBtn.textContent = "Play Again";
       resultRestartBtn.classList.remove("hidden");
+      resultMenuBtn.classList.remove("hidden");
       resultOverlay.classList.remove("hidden");
       return;
     }
@@ -623,6 +836,7 @@
     resultScore.textContent = `Total Score: ${score}`;
     resultScore.classList.remove("hidden");
     resultRestartBtn.classList.add("hidden");
+    resultMenuBtn.classList.add("hidden");
     resultOverlay.classList.remove("hidden");
 
     nextLevelTimeoutId = setTimeout(advanceToNextLevel, LEVEL_ADVANCE_DELAY_MS);
@@ -1238,12 +1452,29 @@
 
     if (event.code === "KeyM" && !event.repeat) {
       toggleSound();
-    } else if (event.code === "KeyR" && !event.repeat && gameState !== "start") {
+    } else if (
+      (event.code === "KeyP" || event.code === "Escape") &&
+      !event.repeat
+    ) {
+      if (gameState === "playing") {
+        pauseGame();
+      } else if (gameState === "paused") {
+        resumeGame();
+      } else if (
+        gameState === "menu" &&
+        mainMenuOverlay.classList.contains("hidden")
+      ) {
+        openMenuOverlay(mainMenuOverlay);
+      }
+    } else if (
+      event.code === "KeyR" &&
+      !event.repeat &&
+      gameState !== "menu"
+    ) {
       startNewGame();
     } else if (
       (event.code === "Enter" || event.code === "Space") &&
-      (gameState === "start" ||
-        gameState === "caught" ||
+      (gameState === "caught" ||
         gameState === "timeout" ||
         gameState === "won")
     ) {
@@ -1259,13 +1490,50 @@
     keys.clear();
   });
 
-  startBtn.addEventListener("click", startNewGame);
+  playBtn.addEventListener("click", () => startGameAtLevel(selectedLevelIndex));
+  levelsBtn.addEventListener("click", () => {
+    hasUserInteracted = true;
+    renderLevelSelectionGrid();
+    openMenuOverlay(levelSelectOverlay);
+  });
+  settingsBtn.addEventListener("click", () => {
+    hasUserInteracted = true;
+    updateAudioControlsUI();
+    openMenuOverlay(settingsOverlay);
+  });
+  instructionsBtn.addEventListener("click", () => {
+    hasUserInteracted = true;
+    openMenuOverlay(instructionsOverlay);
+  });
+
+  levelsBackBtn.addEventListener("click", () => openMenuOverlay(mainMenuOverlay));
+  settingsBackBtn.addEventListener("click", () => openMenuOverlay(mainMenuOverlay));
+  instructionsBackBtn.addEventListener("click", () => openMenuOverlay(mainMenuOverlay));
+
+  settingsSoundBtn.addEventListener("click", toggleSound);
+  settingsMusicBtn.addEventListener("click", toggleMusic);
+  volumeSlider.addEventListener("input", (event) => {
+    setVolumeFromSlider(event.target.value);
+  });
+
+  pauseBtn.addEventListener("click", () => {
+    if (gameState === "playing") {
+      pauseGame();
+    } else if (gameState === "paused") {
+      resumeGame();
+    }
+  });
+  resumeBtn.addEventListener("click", resumeGame);
+  pauseRestartBtn.addEventListener("click", restartCurrentLevel);
+  pauseMenuBtn.addEventListener("click", showMainMenu);
+
   soundBtn.addEventListener("click", toggleSound);
   restartBtn.addEventListener("click", startNewGame);
   resultRestartBtn.addEventListener("click", startNewGame);
+  resultMenuBtn.addEventListener("click", showMainMenu);
 
-  updateSoundButton();
-  loadLevel(0);
+  updateAudioControlsUI();
+  showMainMenu();
   render();
   requestAnimationFrame(loop);
 })();

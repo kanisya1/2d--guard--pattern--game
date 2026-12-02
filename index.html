@@ -4,17 +4,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>G0329: Guard Pattern Game</title>
-  <link rel="stylesheet" href="style.css?v=4" />
+  <title>2D Guard Pattern Game</title>
+  <link rel="stylesheet" href="style.css?v=5" />
 </head>
 
 <body>
   <main class="game-shell">
     <header class="hud">
       <div class="hud-left">
-        <span class="badge">PHASE 4</span>
+        <span class="badge">PHASE 5</span>
         <div class="title-group">
-          <h1 class="game-title">G0329: Guard Pattern</h1>
+          <h1 class="game-title">2D Guard Pattern Game</h1>
           <span id="sector-label" class="sector-label">Sector 1: Courtyard</span>
         </div>
       </div>
@@ -23,14 +23,17 @@
         <span class="hud-metric">Level <strong id="level-label">1 / 6</strong></span>
         <span class="hud-metric hud-score">Score <strong id="score-label">0</strong></span>
         <span class="hud-metric hud-timer">Time <strong id="timer-label">30s</strong></span>
-        <span id="status-pill" class="status-pill status-ready">READY</span>
+        <span id="status-pill" class="status-pill status-ready">MENU</span>
       </div>
 
       <div class="hud-right">
+        <button id="pause-btn" class="btn btn-secondary hidden" type="button" title="Pause Game (P / Esc)">
+          Pause
+        </button>
         <button id="sound-btn" class="btn btn-secondary btn-sound" type="button" aria-pressed="true" title="Toggle Sound (M)">
           Sound: ON
         </button>
-        <button id="restart-btn" class="btn btn-secondary" type="button" title="Restart Game (R)">
+        <button id="restart-btn" class="btn btn-secondary hidden" type="button" title="Restart Game (R)">
           Restart
         </button>
       </div>
@@ -39,23 +42,116 @@
     <section id="stage-wrapper" class="stage-wrapper" aria-label="Game Arena">
       <canvas id="game-canvas" width="800" height="500"></canvas>
 
-      <!-- Start Screen Overlay -->
-      <div id="start-overlay" class="overlay">
-        <div class="overlay-card">
-          <p class="overlay-kicker">2D STEALTH GAME • 6 LEVELS</p>
-          <h2>Guard Pattern Game</h2>
+      <!-- Main Menu Overlay -->
+      <div id="main-menu-overlay" class="overlay">
+        <div class="overlay-card menu-card">
+          <p class="overlay-kicker">G0329 STEALTH • 6 LEVELS</p>
+          <h2>2D Guard Pattern Game</h2>
           <p class="overlay-desc">
-            Study each guard's patrol route, wait for them to turn away, and reach the
-            <strong>EXIT</strong> zone before the timer runs out.
+            Study guard patrol routes, stay out of sight, and reach the
+            <strong>EXIT</strong> zone before the countdown runs out.
           </p>
 
-          <div class="controls-box">
-            <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd>
-              Move</div>
-            <div><kbd>R</kbd> Quick Restart &nbsp;•&nbsp; <kbd>M</kbd> Sound ON/OFF</div>
+          <div class="menu-actions">
+            <button id="play-btn" class="btn btn-primary btn-block" type="button">Play</button>
+            <button id="levels-btn" class="btn btn-secondary btn-block" type="button">Level Selection</button>
+            <button id="settings-btn" class="btn btn-secondary btn-block" type="button">Settings</button>
+            <button id="instructions-btn" class="btn btn-secondary btn-block" type="button">Instructions</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Level Selection Overlay -->
+      <div id="level-select-overlay" class="overlay hidden">
+        <div class="overlay-card wide-card">
+          <p class="overlay-kicker">CHOOSE SECTOR</p>
+          <h2>Level Selection</h2>
+          <p class="overlay-desc compact-desc">
+            Select any of the 6 stealth levels to start playing from that sector.
+          </p>
+
+          <div id="level-grid" class="level-grid"></div>
+
+          <div class="overlay-footer">
+            <button id="levels-back-btn" class="btn btn-secondary" type="button">Back to Menu</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Settings Overlay -->
+      <div id="settings-overlay" class="overlay hidden">
+        <div class="overlay-card">
+          <p class="overlay-kicker">AUDIO &amp; PREFERENCES</p>
+          <h2>Settings</h2>
+
+          <div class="settings-list">
+            <div class="setting-row">
+              <div class="setting-info">
+                <strong>Sound Effects</strong>
+                <span>Footsteps, alerts, and level cues</span>
+              </div>
+              <button id="settings-sound-btn" class="btn btn-secondary btn-sound" type="button" aria-pressed="true">
+                ON
+              </button>
+            </div>
+
+            <div class="setting-row">
+              <div class="setting-info">
+                <strong>Background Music</strong>
+                <span>Subtle ambient stealth pulse</span>
+              </div>
+              <button id="settings-music-btn" class="btn btn-secondary btn-sound" type="button" aria-pressed="true">
+                ON
+              </button>
+            </div>
+
+            <div class="setting-row setting-row-col">
+              <div class="setting-header">
+                <strong>Master Volume</strong>
+                <span id="volume-value" class="volume-value">70%</span>
+              </div>
+              <input id="volume-slider" class="volume-slider" type="range" min="0" max="100" value="70" aria-label="Master Volume" />
+            </div>
           </div>
 
-          <button id="start-btn" class="btn btn-primary" type="button">Start Mission</button>
+          <div class="overlay-footer">
+            <button id="settings-back-btn" class="btn btn-primary" type="button">Back to Menu</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Instructions Overlay -->
+      <div id="instructions-overlay" class="overlay hidden">
+        <div class="overlay-card wide-card">
+          <p class="overlay-kicker">FIELD BRIEFING</p>
+          <h2>How to Play</h2>
+
+          <ul class="instructions-list">
+            <li><strong>Move:</strong> Use <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> to steer your operative. Press <kbd>P</kbd> or <kbd>Esc</kbd> to pause.</li>
+            <li><strong>Avoid Guards:</strong> Stay outside yellow vision cones and do not touch guards. Use dark slate walls as cover and watch patrol routes and corner turn rings.</li>
+            <li><strong>Complete a Level:</strong> Reach the green <strong>EXIT</strong> zone undetected to clear the sector and advance automatically.</li>
+            <li><strong>Score:</strong> Your score starts at <strong>0</strong>. Each cleared level awards <strong>100</strong> base points plus <strong>5</strong> bonus points per second left, carried across all 6 levels.</li>
+            <li><strong>Timer:</strong> Each level has a countdown limit. Pausing freezes the timer; if it hits <strong>0s</strong>, the mission ends in Game Over.</li>
+          </ul>
+
+          <div class="overlay-footer">
+            <button id="instructions-back-btn" class="btn btn-primary" type="button">Back to Menu</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pause Menu Overlay -->
+      <div id="pause-overlay" class="overlay hidden">
+        <div class="overlay-card menu-card">
+          <p class="overlay-kicker">MISSION PAUSED</p>
+          <h2>Game Paused</h2>
+          <p id="pause-summary" class="overlay-desc">Level 1 / 6 • Score: 0</p>
+
+          <div class="menu-actions">
+            <button id="resume-btn" class="btn btn-primary btn-block" type="button">Resume</button>
+            <button id="pause-restart-btn" class="btn btn-secondary btn-block" type="button">Restart Level</button>
+            <button id="pause-menu-btn" class="btn btn-secondary btn-block" type="button">Main Menu</button>
+          </div>
         </div>
       </div>
 
@@ -66,9 +162,14 @@
           <h2 id="result-title">Mission Update</h2>
           <p id="result-desc" class="overlay-desc"></p>
           <p id="result-score" class="result-score hidden"></p>
-          <button id="result-restart-btn" class="btn btn-primary" type="button">
-            Restart Game
-          </button>
+          <div class="result-actions">
+            <button id="result-restart-btn" class="btn btn-primary" type="button">
+              Restart Game
+            </button>
+            <button id="result-menu-btn" class="btn btn-secondary" type="button">
+              Main Menu
+            </button>
+          </div>
         </div>
       </div>
     </section>
@@ -81,7 +182,7 @@
     </footer>
   </main>
 
-  <script src="game.js?v=4"></script>
+  <script src="game.js?v=5"></script>
 </body>
 
 </html>
