@@ -13,6 +13,7 @@
   const mainMenuOverlay = document.getElementById("main-menu-overlay");
   const levelSelectOverlay = document.getElementById("level-select-overlay");
   const leaderboardOverlay = document.getElementById("leaderboard-overlay");
+  const shopOverlay = document.getElementById("shop-overlay");
   const achievementsOverlay = document.getElementById("achievements-overlay");
   const settingsOverlay = document.getElementById("settings-overlay");
   const instructionsOverlay = document.getElementById("instructions-overlay");
@@ -25,6 +26,10 @@
   const lbTotalCoinsEl = document.getElementById("lb-total-coins");
   const lbClearedCountEl = document.getElementById("lb-cleared-count");
   const leaderboardList = document.getElementById("leaderboard-list");
+  const shopCoinBalanceEl = document.getElementById("shop-coin-balance");
+  const shopEquippedNameEl = document.getElementById("shop-equipped-name");
+  const shopStatusMsg = document.getElementById("shop-status-msg");
+  const shopGrid = document.getElementById("shop-grid");
   const achievementsSummaryEl = document.getElementById("achievements-summary");
   const achievementsGrid = document.getElementById("achievements-grid");
   const achievementBanner = document.getElementById("achievement-banner");
@@ -55,11 +60,13 @@
   const continueBtn = document.getElementById("continue-btn");
   const playBtn = document.getElementById("play-btn");
   const levelsBtn = document.getElementById("levels-btn");
+  const shopBtn = document.getElementById("shop-btn");
   const leaderboardBtn = document.getElementById("leaderboard-btn");
   const achievementsBtn = document.getElementById("achievements-btn");
   const settingsBtn = document.getElementById("settings-btn");
   const instructionsBtn = document.getElementById("instructions-btn");
   const levelsBackBtn = document.getElementById("levels-back-btn");
+  const shopBackBtn = document.getElementById("shop-back-btn");
   const leaderboardBackBtn = document.getElementById("leaderboard-back-btn");
   const achievementsBackBtn = document.getElementById("achievements-back-btn");
   const settingsBackBtn = document.getElementById("settings-back-btn");
@@ -163,6 +170,87 @@
       title: "Mission Specialist",
       desc: "Complete all mission objectives across all 6 levels.",
       icon: "🏆",
+    },
+  ];
+
+  const SHOP_ITEMS = [
+    {
+      id: "default",
+      name: "Cobalt Agent",
+      styleLabel: "Standard Suit",
+      price: 0,
+      bodyColor: "#0284c7",
+      ringColor: "#7dd3fc",
+      visorColor: "#f8fafc",
+      accentColor: "#38bdf8",
+      style: "standard",
+      emblem: "•",
+      desc: "Standard-issue stealth tactical suit.",
+    },
+    {
+      id: "emerald_ghost",
+      name: "Emerald Ghost",
+      styleLabel: "Stealth Hood",
+      price: 5,
+      bodyColor: "#059669",
+      ringColor: "#6ee7b7",
+      visorColor: "#ecfdf5",
+      accentColor: "#34d399",
+      style: "hood",
+      emblem: "‹",
+      desc: "Forest stealth cloak with chevron trim.",
+    },
+    {
+      id: "crimson_viper",
+      name: "Crimson Viper",
+      styleLabel: "Striker Armor",
+      price: 10,
+      bodyColor: "#b91c1c",
+      ringColor: "#fda4af",
+      visorColor: "#fef08a",
+      accentColor: "#fb7185",
+      style: "striker",
+      emblem: "=",
+      desc: "Crimson infiltration suit with twin stripes.",
+    },
+    {
+      id: "violet_phantom",
+      name: "Violet Phantom",
+      styleLabel: "Cyber Visor",
+      price: 15,
+      bodyColor: "#6d28d9",
+      ringColor: "#c4b5fd",
+      visorColor: "#e0f2fe",
+      accentColor: "#a78bfa",
+      style: "cyber",
+      emblem: "◆",
+      desc: "Neon cyber-ops shell with wide optic bar.",
+    },
+    {
+      id: "amber_recon",
+      name: "Solar Recon",
+      styleLabel: "Recon Goggles",
+      price: 20,
+      bodyColor: "#d97706",
+      ringColor: "#fde047",
+      visorColor: "#ffffff",
+      accentColor: "#fbbf24",
+      style: "visor",
+      emblem: "◈",
+      desc: "High-contrast recon suit with dual optics.",
+    },
+    {
+      id: "obsidian_gold",
+      name: "Obsidian Gold",
+      styleLabel: "Elite Gold",
+      price: 25,
+      bodyColor: "#1e293b",
+      ringColor: "#facc15",
+      visorColor: "#fde047",
+      accentColor: "#facc15",
+      style: "crown",
+      emblem: "♛",
+      desc: "Master operative matte black & gold trim.",
     },
   ];
 
@@ -799,6 +887,8 @@
       bestScore: 0,
       totalCoins: 0,
       achievements: [],
+      unlockedSkins: ["default"],
+      selectedSkin: "default",
       levelRecords: createDefaultLevelRecords(),
       settings: {
         soundEnabled: true,
@@ -882,6 +972,21 @@
         ? Math.floor(totalCoinsRaw)
         : 0;
 
+    const validSkinIds = new Set(SHOP_ITEMS.map((item) => item.id));
+    const unlockedSkinSet = new Set(["default"]);
+    if (Array.isArray(raw.unlockedSkins)) {
+      for (const item of raw.unlockedSkins) {
+        if (typeof item === "string" && validSkinIds.has(item)) {
+          unlockedSkinSet.add(item);
+        }
+      }
+    }
+    const unlockedSkins = Array.from(unlockedSkinSet);
+    const selectedSkin =
+      typeof raw.selectedSkin === "string" && unlockedSkinSet.has(raw.selectedSkin)
+        ? raw.selectedSkin
+        : "default";
+
     const rawSettings =
       raw.settings && typeof raw.settings === "object" ? raw.settings : {};
     const volRaw = Number(rawSettings.masterVolume);
@@ -893,6 +998,8 @@
       bestScore,
       totalCoins,
       achievements,
+      unlockedSkins,
+      selectedSkin,
       levelRecords,
       settings: {
         soundEnabled:
@@ -965,7 +1072,8 @@
       saveData.completedMissions.length > 0 ||
       saveData.bestScore > 0 ||
       saveData.totalCoins > 0 ||
-      saveData.achievements.length > 0
+      saveData.achievements.length > 0 ||
+      (saveData.unlockedSkins && saveData.unlockedSkins.length > 1)
     );
   }
 
@@ -1599,12 +1707,131 @@
   function hideAllOverlays() {
     mainMenuOverlay.classList.add("hidden");
     levelSelectOverlay.classList.add("hidden");
+    shopOverlay.classList.add("hidden");
     leaderboardOverlay.classList.add("hidden");
     achievementsOverlay.classList.add("hidden");
     settingsOverlay.classList.add("hidden");
     instructionsOverlay.classList.add("hidden");
     pauseOverlay.classList.add("hidden");
     resultOverlay.classList.add("hidden");
+  }
+
+  function getActivePlayerSkin() {
+    const selectedId = saveData ? saveData.selectedSkin : "default";
+    return SHOP_ITEMS.find((item) => item.id === selectedId) || SHOP_ITEMS[0];
+  }
+
+  function setShopStatus(message, isError = false) {
+    if (!message) {
+      shopStatusMsg.textContent = "";
+      shopStatusMsg.className = "shop-status-msg hidden";
+      return;
+    }
+    shopStatusMsg.textContent = message;
+    shopStatusMsg.className = `shop-status-msg${isError ? " is-error" : ""}`;
+  }
+
+  function purchaseOrEquipShopItem(itemId) {
+    hasUserInteracted = true;
+    if (!saveData) return;
+
+    const item = SHOP_ITEMS.find((entry) => entry.id === itemId);
+    if (!item) return;
+
+    const unlockedSet = new Set(saveData.unlockedSkins || ["default"]);
+
+    if (unlockedSet.has(item.id)) {
+      if (saveData.selectedSkin !== item.id) {
+        saveData.selectedSkin = item.id;
+        saveProgress();
+        playSwitchSound();
+        setShopStatus(`Equipped ${item.name}!`, false);
+        renderShopGrid();
+        render();
+      }
+      return;
+    }
+
+    if (saveData.totalCoins < item.price) {
+      const shortage = item.price - saveData.totalCoins;
+      playDamageSound();
+      setShopStatus(
+        `Not enough coins for ${item.name}! Need ${shortage} more coin${shortage === 1 ? "" : "s"}.`,
+        true
+      );
+      return;
+    }
+
+    saveData.totalCoins -= item.price;
+    unlockedSet.add(item.id);
+    saveData.unlockedSkins = Array.from(unlockedSet);
+    saveData.selectedSkin = item.id;
+    saveProgress();
+    updateProgressUI();
+    playKeySound();
+    setShopStatus(
+      `Purchased and equipped ${item.name} for ${item.price} coins!`,
+      false
+    );
+    renderShopGrid();
+    render();
+  }
+
+  function renderShopGrid() {
+    if (!saveData || !shopGrid) return;
+
+    const unlockedSet = new Set(saveData.unlockedSkins || ["default"]);
+    const activeSkin = getActivePlayerSkin();
+    shopCoinBalanceEl.textContent = String(saveData.totalCoins);
+    shopEquippedNameEl.textContent = activeSkin.name;
+    shopGrid.innerHTML = "";
+
+    SHOP_ITEMS.forEach((item) => {
+      const isUnlocked = unlockedSet.has(item.id);
+      const isEquipped = activeSkin.id === item.id;
+      const canAfford = saveData.totalCoins >= item.price;
+
+      const card = document.createElement("div");
+      card.className = `shop-item-card${isUnlocked ? " is-unlocked" : ""}${isEquipped ? " is-equipped" : ""}`;
+
+      let btnLabel = `Unlock • ${item.price} Coins`;
+      let btnClass = "btn btn-primary shop-action-btn";
+      let isDisabled = false;
+
+      if (isEquipped) {
+        btnLabel = "✓ Equipped";
+        btnClass = "btn shop-action-btn is-equipped-btn";
+        isDisabled = true;
+      } else if (isUnlocked) {
+        btnLabel = "Select Skin";
+        btnClass = "btn btn-secondary shop-action-btn";
+      } else if (!canAfford) {
+        btnLabel = `Locked • ${item.price} Coins`;
+        btnClass = "btn btn-secondary shop-action-btn is-insufficient";
+      }
+
+      card.innerHTML = `
+        <div class="shop-item-top">
+          <span class="shop-avatar-preview" style="background:${item.bodyColor};border-color:${item.ringColor};">
+            <span class="shop-avatar-emblem" style="color:${item.accentColor};">${item.emblem}</span>
+            <span class="shop-avatar-visor" style="background:${item.visorColor};"></span>
+          </span>
+          <div class="shop-item-meta">
+            <span class="shop-item-name">${item.name}</span>
+            <span class="shop-item-tag">${item.styleLabel}</span>
+          </div>
+        </div>
+        <span class="shop-item-desc">${item.desc}</span>
+        <button type="button" class="${btnClass}"${isDisabled ? " disabled" : ""}>${btnLabel}</button>
+      `;
+
+      const actionBtn = card.querySelector("button");
+      if (actionBtn && !isDisabled) {
+        actionBtn.addEventListener("click", () => purchaseOrEquipShopItem(item.id));
+      }
+
+      shopGrid.appendChild(card);
+    });
   }
 
   function formatRecordTime(seconds) {
@@ -1836,6 +2063,8 @@
       bestScore: 0,
       totalCoins: 0,
       achievements: [],
+      unlockedSkins: ["default"],
+      selectedSkin: "default",
       levelRecords: createDefaultLevelRecords(),
       settings: {
         soundEnabled,
@@ -1850,8 +2079,10 @@
     updateProgressUI();
     renderAchievementsGrid();
     renderLeaderboard();
+    setShopStatus("", false);
+    renderShopGrid();
     resetConfirmBox.classList.add("hidden");
-    settingsStatusMsg.textContent = "Saved progress, high scores, and trophies have been reset.";
+    settingsStatusMsg.textContent = "Saved progress, shop items, high scores, and trophies have been reset.";
     settingsStatusMsg.classList.remove("hidden");
   }
 
@@ -2845,7 +3076,7 @@
     ctx.restore();
   }
 
-  function drawUnit(unit, bodyColor, ringColor, isPlayer = false) {
+  function drawUnit(unit, bodyColor, ringColor, isPlayer = false, skin = null) {
     const drawAngle = unit.renderAngle !== undefined ? unit.renderAngle : unit.angle;
     const idleScale =
       !prefersReducedMotion && !unit.isMoving
@@ -2880,10 +3111,67 @@
     ctx.strokeStyle = ringColor;
     ctx.stroke();
 
-    ctx.beginPath();
-    ctx.arc(unit.radius * 0.45, 0, unit.radius * 0.28, 0, Math.PI * 2);
-    ctx.fillStyle = "#f8fafc";
-    ctx.fill();
+    const style = isPlayer && skin ? skin.style : "standard";
+    const accentColor = isPlayer && skin ? skin.accentColor : ringColor;
+    const visorColor = isPlayer && skin ? skin.visorColor : "#f8fafc";
+
+    if (style === "hood") {
+      ctx.beginPath();
+      ctx.moveTo(-unit.radius * 0.55, -unit.radius * 0.45);
+      ctx.lineTo(-unit.radius * 0.1, 0);
+      ctx.lineTo(-unit.radius * 0.55, unit.radius * 0.45);
+      ctx.strokeStyle = accentColor;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    } else if (style === "striker") {
+      ctx.strokeStyle = accentColor;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-unit.radius * 0.5, -unit.radius * 0.42);
+      ctx.lineTo(unit.radius * 0.1, -unit.radius * 0.42);
+      ctx.moveTo(-unit.radius * 0.5, unit.radius * 0.42);
+      ctx.lineTo(unit.radius * 0.1, unit.radius * 0.42);
+      ctx.stroke();
+    } else if (style === "cyber") {
+      ctx.beginPath();
+      ctx.moveTo(-unit.radius * 0.55, 0);
+      ctx.lineTo(-unit.radius * 0.25, -unit.radius * 0.35);
+      ctx.lineTo(0, 0);
+      ctx.lineTo(-unit.radius * 0.25, unit.radius * 0.35);
+      ctx.closePath();
+      ctx.fillStyle = accentColor;
+      ctx.fill();
+    } else if (style === "visor") {
+      ctx.beginPath();
+      ctx.arc(0, 0, unit.radius * 0.62, Math.PI * 0.65, Math.PI * 1.35);
+      ctx.strokeStyle = accentColor;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    } else if (style === "crown") {
+      ctx.beginPath();
+      ctx.moveTo(-unit.radius * 0.5, -unit.radius * 0.42);
+      ctx.lineTo(-unit.radius * 0.18, -unit.radius * 0.2);
+      ctx.lineTo(-unit.radius * 0.45, 0);
+      ctx.lineTo(-unit.radius * 0.18, unit.radius * 0.2);
+      ctx.lineTo(-unit.radius * 0.5, unit.radius * 0.42);
+      ctx.strokeStyle = accentColor;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+
+    if (style === "cyber" || style === "visor") {
+      ctx.fillStyle = visorColor;
+      ctx.beginPath();
+      ctx.roundRect
+        ? ctx.roundRect(unit.radius * 0.22, -unit.radius * 0.4, unit.radius * 0.46, unit.radius * 0.8, 3)
+        : ctx.rect(unit.radius * 0.22, -unit.radius * 0.4, unit.radius * 0.46, unit.radius * 0.8);
+      ctx.fill();
+    } else {
+      ctx.beginPath();
+      ctx.arc(unit.radius * 0.45, 0, unit.radius * 0.28, 0, Math.PI * 2);
+      ctx.fillStyle = visorColor;
+      ctx.fill();
+    }
 
     ctx.restore();
   }
@@ -3260,11 +3548,17 @@
       const blink = Math.sin(invulnerableTimer * 22) > 0 ? 0.55 : 0.95;
       ctx.globalAlpha = blink;
     }
+    const activeSkin = getActivePlayerSkin();
     drawUnit(
       player,
-      gameState === "caught" ? "#ef4444" : damageFlashTimer > 0 ? "#f87171" : "#0284c7",
-      gameState === "caught" ? "#fecaca" : "#7dd3fc",
-      true
+      gameState === "caught"
+        ? "#ef4444"
+        : damageFlashTimer > 0
+        ? "#f87171"
+        : activeSkin.bodyColor,
+      gameState === "caught" ? "#fecaca" : activeSkin.ringColor,
+      true,
+      activeSkin
     );
     ctx.restore();
 
@@ -3355,6 +3649,12 @@
     renderLevelSelectionGrid();
     openMenuOverlay(levelSelectOverlay);
   });
+  shopBtn.addEventListener("click", () => {
+    hasUserInteracted = true;
+    setShopStatus("", false);
+    renderShopGrid();
+    openMenuOverlay(shopOverlay);
+  });
   leaderboardBtn.addEventListener("click", () => {
     hasUserInteracted = true;
     renderLeaderboard();
@@ -3378,6 +3678,11 @@
   });
 
   levelsBackBtn.addEventListener("click", () => {
+    updateProgressUI();
+    openMenuOverlay(mainMenuOverlay);
+  });
+  shopBackBtn.addEventListener("click", () => {
+    setShopStatus("", false);
     updateProgressUI();
     openMenuOverlay(mainMenuOverlay);
   });
