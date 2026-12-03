@@ -213,81 +213,87 @@
   const SHOP_ITEMS = [
     {
       id: "default",
-      name: "Cobalt Agent",
-      styleLabel: "Standard Suit",
+      name: "Cobalt Knight",
+      styleLabel: "Royal Squire",
       price: 0,
+      spriteKey: "knight_default",
       bodyColor: "#0284c7",
       ringColor: "#7dd3fc",
       visorColor: "#f8fafc",
       accentColor: "#38bdf8",
       style: "standard",
       emblem: "•",
-      desc: "Standard-issue stealth tactical suit.",
+      desc: "Steel knight plate with cobalt surcoat & cape.",
     },
     {
       id: "emerald_ghost",
-      name: "Emerald Ghost",
-      styleLabel: "Stealth Hood",
+      name: "Emerald Ranger",
+      styleLabel: "Forest Cloak",
       price: 5,
+      spriteKey: "knight_emerald_ghost",
       bodyColor: "#059669",
       ringColor: "#6ee7b7",
       visorColor: "#ecfdf5",
       accentColor: "#34d399",
       style: "hood",
       emblem: "‹",
-      desc: "Forest stealth cloak with chevron trim.",
+      desc: "Emerald ranger armor with hooded castle cloak.",
     },
     {
       id: "crimson_viper",
-      name: "Crimson Viper",
-      styleLabel: "Striker Armor",
+      name: "Crimson Templar",
+      styleLabel: "Crimson Plate",
       price: 10,
+      spriteKey: "knight_crimson_viper",
       bodyColor: "#b91c1c",
       ringColor: "#fda4af",
       visorColor: "#fef08a",
       accentColor: "#fb7185",
       style: "striker",
       emblem: "=",
-      desc: "Crimson infiltration suit with twin stripes.",
+      desc: "Crimson templar mail with battle cape.",
     },
     {
       id: "violet_phantom",
-      name: "Violet Phantom",
-      styleLabel: "Cyber Visor",
+      name: "Violet Arcane",
+      styleLabel: "Mystic Armor",
       price: 15,
+      spriteKey: "knight_violet_phantom",
       bodyColor: "#6d28d9",
       ringColor: "#c4b5fd",
       visorColor: "#e0f2fe",
       accentColor: "#a78bfa",
       style: "cyber",
       emblem: "◆",
-      desc: "Neon cyber-ops shell with wide optic bar.",
+      desc: "Enchanted royal violet plate with glowing helm.",
     },
     {
       id: "amber_recon",
-      name: "Solar Recon",
-      styleLabel: "Recon Goggles",
+      name: "Solar Paladin",
+      styleLabel: "Sunforged Mail",
       price: 20,
+      spriteKey: "knight_amber_recon",
       bodyColor: "#d97706",
       ringColor: "#fde047",
       visorColor: "#ffffff",
       accentColor: "#fbbf24",
       style: "visor",
       emblem: "◈",
-      desc: "High-contrast recon suit with dual optics.",
+      desc: "Burnished golden paladin armor & amber cloak.",
     },
     {
       id: "obsidian_gold",
-      name: "Obsidian Gold",
+      name: "Obsidian Champion",
       styleLabel: "Elite Gold",
       price: 25,
+      spriteKey: "knight_obsidian_gold",
       bodyColor: "#1e293b",
       ringColor: "#facc15",
       visorColor: "#fde047",
       accentColor: "#facc15",
       style: "crown",
       emblem: "♛",
-      desc: "Master operative matte black & gold trim.",
+      desc: "Dark obsidian knight armor with royal gold trim.",
     },
   ];
 
@@ -1671,6 +1677,59 @@
   let musicIntervalId = null;
   let musicStep = 0;
   let stepSoundCooldown = 0;
+  let coinSoundCooldown = 0;
+
+  const SPRITE_CELL = 48;
+  const GUARD_SPRITE_KEYS = ["guard_halberdier", "guard_pikeman", "guard_crossbow"];
+  const BOSS_SPRITE_MAP = {
+    "ROYAL WARDEN": "boss_warden",
+    "IRON JAILER": "boss_jailer",
+    "VAULT OVERLORD": "boss_overlord",
+  };
+  const SPRITE_FILES = [
+    "knight_default",
+    "knight_emerald_ghost",
+    "knight_crimson_viper",
+    "knight_violet_phantom",
+    "knight_amber_recon",
+    "knight_obsidian_gold",
+    "guard_halberdier",
+    "guard_pikeman",
+    "guard_crossbow",
+    "boss_warden",
+    "boss_jailer",
+    "boss_overlord",
+  ];
+  const spriteBank = {};
+  for (const key of SPRITE_FILES) {
+    const img = new Image();
+    img.src = `assets/sprites/${key}.png`;
+    spriteBank[key] = img;
+  }
+
+  function getSpriteImage(key) {
+    const img = spriteBank[key];
+    return img && img.complete && img.naturalWidth > 0 ? img : null;
+  }
+
+  function getDirectionRow(angle) {
+    const c = Math.cos(angle);
+    const s = Math.sin(angle);
+    if (Math.abs(c) >= Math.abs(s)) {
+      return c >= 0 ? 3 : 2; // 3: right, 2: left
+    }
+    return s >= 0 ? 0 : 1; // 0: down, 1: up
+  }
+
+  function getAnimationCol(unit, isPlayer) {
+    if (!unit.isMoving) {
+      return Math.floor((unit.idleTime || 0) * 2.4) % 2; // 0 or 1 (idle)
+    }
+    const isRunning = isPlayer ? speedBoostTimer > 0 : Boolean(unit.alerted);
+    const cycle = Math.floor(((unit.walkCycle || 0) / Math.PI) % 2);
+    const idx = Math.abs(cycle) % 2;
+    return isRunning ? 4 + idx : 2 + idx;
+  }
 
   let player = null;
   let guards = [];
@@ -2387,10 +2446,13 @@
     };
   }
 
-  function createGuard(config) {
+  function createGuard(config, guardIndex = 0) {
     const startPt = config.route[0];
     const nextPt = config.route[1];
     const initialAngle = Math.atan2(nextPt.y - startPt.y, nextPt.x - startPt.x);
+    const spriteKey = config.isBoss
+      ? BOSS_SPRITE_MAP[config.bossTitle] || "boss_warden"
+      : GUARD_SPRITE_KEYS[guardIndex % GUARD_SPRITE_KEYS.length];
 
     return {
       x: startPt.x,
@@ -2398,6 +2460,7 @@
       radius: config.isBoss ? 20 : 15,
       isBoss: Boolean(config.isBoss),
       bossTitle: config.bossTitle || "",
+      spriteKey,
       speed: config.speed,
       angle: initialAngle,
       renderAngle: initialAngle,
@@ -2839,22 +2902,29 @@
     }
 
     const skin = getActivePlayerSkin();
-    const drawMiniUnit = (ux, uy, r, body, ring, angle = 0) => {
-      pCtx.save();
-      pCtx.translate(ux, uy);
-      pCtx.rotate(angle);
-      pCtx.beginPath();
-      pCtx.arc(0, 0, r, 0, Math.PI * 2);
-      pCtx.fillStyle = body;
-      pCtx.fill();
-      pCtx.lineWidth = 2;
-      pCtx.strokeStyle = ring;
-      pCtx.stroke();
-      pCtx.beginPath();
-      pCtx.arc(r * 0.45, 0, r * 0.28, 0, Math.PI * 2);
-      pCtx.fillStyle = "#f8fafc";
-      pCtx.fill();
-      pCtx.restore();
+    const drawMiniCharacter = (ux, uy, spriteKey, angle, walking, size = 34) => {
+      const spriteImg = getSpriteImage(spriteKey);
+      const row = getDirectionRow(angle);
+      const col = walking ? 2 + (Math.floor(animTime * 6) % 2) : Math.floor(animTime * 2) % 2;
+      if (spriteImg) {
+        pCtx.drawImage(
+          spriteImg,
+          col * SPRITE_CELL,
+          row * SPRITE_CELL,
+          SPRITE_CELL,
+          SPRITE_CELL,
+          ux - size / 2,
+          uy - size / 2 - 2,
+          size,
+          size
+        );
+      } else {
+        pCtx.save();
+        pCtx.translate(ux, uy);
+        pCtx.fillStyle = skin.bodyColor;
+        pCtx.fillRect(-7, -9, 14, 18);
+        pCtx.restore();
+      }
     };
 
     if (step.mode === "move") {
@@ -2900,18 +2970,18 @@
       pCtx.textAlign = "center";
       pCtx.fillText("EXIT", w - 41, 63);
 
-      pCtx.fillStyle = "#1e293b";
-      pCtx.strokeStyle = "#64748b";
+      pCtx.fillStyle = "#383431";
+      pCtx.strokeStyle = "#78716c";
       pCtx.fillRect(wall.x, wall.y, wall.w, wall.h);
       pCtx.strokeRect(wall.x, wall.y, wall.w, wall.h);
 
-      drawMiniUnit(
+      drawMiniCharacter(
         tutorialSimPlayer.x,
         tutorialSimPlayer.y,
-        11,
-        skin.bodyColor,
-        skin.ringColor,
-        tutorialSimPlayer.angle
+        skin.spriteKey || "knight_default",
+        tutorialSimPlayer.angle,
+        mx !== 0 || my !== 0,
+        34
       );
       return;
     }
@@ -2937,11 +3007,11 @@
         pCtx.stroke();
         pCtx.restore();
       } else {
-        pCtx.fillStyle = "#1e293b";
-        pCtx.strokeStyle = "#64748b";
+        pCtx.fillStyle = "#383431";
+        pCtx.strokeStyle = "#78716c";
         pCtx.fillRect(118, 22, 24, 74);
         pCtx.strokeRect(118, 22, 24, 74);
-        drawMiniUnit(72, 59, 10, skin.bodyColor, skin.ringColor, 0);
+        drawMiniCharacter(72, 59, skin.spriteKey || "knight_default", 0, false, 32);
       }
 
       pCtx.save();
@@ -2955,7 +3025,7 @@
       pCtx.stroke();
       pCtx.restore();
 
-      drawMiniUnit(gx, gy, 12, "#d97706", "#fde68a", gAngle);
+      drawMiniCharacter(gx, gy, "guard_halberdier", gAngle, step.mode === "patrol", 36);
       return;
     }
 
@@ -3023,7 +3093,7 @@
     pCtx.fillText("EXIT", w - 54, 63);
 
     const progX = 54 + ((animTime * 48) % (w - 138));
-    drawMiniUnit(progX, 59, 11, skin.bodyColor, skin.ringColor, 0);
+    drawMiniCharacter(progX, 59, skin.spriteKey || "knight_default", 0, true, 34);
   }
 
   function getCalendarDayKey(date = new Date()) {
@@ -3297,12 +3367,10 @@
         btnClass = "btn btn-secondary shop-action-btn is-insufficient";
       }
 
+      const spriteUrl = `assets/sprites/${item.spriteKey || "knight_default"}.png`;
       card.innerHTML = `
         <div class="shop-item-top">
-          <span class="shop-avatar-preview" style="background:${item.bodyColor};border-color:${item.ringColor};">
-            <span class="shop-avatar-emblem" style="color:${item.accentColor};">${item.emblem}</span>
-            <span class="shop-avatar-visor" style="background:${item.visorColor};"></span>
-          </span>
+          <span class="shop-avatar-preview" style="border-color:${item.ringColor};background-image:url('${spriteUrl}');"></span>
           <div class="shop-item-meta">
             <span class="shop-item-name">${item.name}</span>
             <span class="shop-item-tag">${item.styleLabel}</span>
@@ -4301,7 +4369,10 @@
         saveData.totalCoins += 1;
         recordBestOverallScore(true);
         progressChanged = true;
-        playCoinSound();
+        if (coinSoundCooldown <= 0) {
+          playCoinSound();
+          coinSoundCooldown = 0.06;
+        }
         spawnBurst(coin.x, coin.y, "#facc15", 7, 22);
         addFloatingNotice(`+${COIN_POINTS}`, coin.x, coin.y - 8, "#fde047");
       }
@@ -4419,6 +4490,7 @@
     speedBoostTimer = Math.max(0, speedBoostTimer - dt);
     shieldTimer = Math.max(0, shieldTimer - dt);
     lockedWarnCooldown = Math.max(0, lockedWarnCooldown - dt);
+    coinSoundCooldown = Math.max(0, coinSoundCooldown - dt);
 
     if (toastTimer > 0) {
       toastTimer = Math.max(0, toastTimer - dt);
@@ -4929,113 +5001,80 @@
 
   function drawUnit(unit, bodyColor, ringColor, isPlayer = false, skin = null) {
     const drawAngle = unit.renderAngle !== undefined ? unit.renderAngle : unit.angle;
+    const spriteKey = isPlayer
+      ? (skin && skin.spriteKey) || "knight_default"
+      : unit.spriteKey || "guard_halberdier";
+    const spriteImg = getSpriteImage(spriteKey);
+
     const idleScale =
       !prefersReducedMotion && !unit.isMoving
-        ? 1 + Math.sin((unit.idleTime || 0) * 3.2) * 0.035
+        ? 1 + Math.sin((unit.idleTime || 0) * 3.2) * 0.03
         : 1;
     const hitScale =
       isPlayer && !prefersReducedMotion && damageFlashTimer > 0
-        ? 1 + Math.sin((damageFlashTimer / DAMAGE_FLASH_DURATION) * Math.PI) * 0.16
+        ? 1 + Math.sin((damageFlashTimer / DAMAGE_FLASH_DURATION) * Math.PI) * 0.14
         : 1;
     const scale = idleScale * hitScale;
+    const drawSize = unit.isBoss ? 56 : isPlayer ? 42 : 44;
 
     ctx.save();
     ctx.translate(unit.x, unit.y);
-    ctx.rotate(drawAngle);
     ctx.scale(scale, scale);
 
-    // Subtle animated foot/stride indicators while moving
-    if (!prefersReducedMotion && unit.isMoving) {
-      const stride = Math.sin(unit.walkCycle || 0) * 4.5;
-      ctx.fillStyle = "rgba(15, 23, 34, 0.8)";
+    if (isPlayer && (gameState === "caught" || damageFlashTimer > 0)) {
       ctx.beginPath();
-      ctx.arc(stride, -unit.radius * 0.78, 3.2, 0, Math.PI * 2);
-      ctx.arc(-stride, unit.radius * 0.78, 3.2, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.arc(0, 0, unit.radius + 4, 0, Math.PI * 2);
+      ctx.strokeStyle = "rgba(239, 68, 68, 0.85)";
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+    } else if (!isPlayer && unit.alerted) {
+      ctx.beginPath();
+      ctx.arc(0, 0, unit.radius + 4, 0, Math.PI * 2);
+      ctx.strokeStyle = "rgba(239, 68, 68, 0.88)";
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
     }
 
-    ctx.beginPath();
-    ctx.arc(0, 0, unit.radius, 0, Math.PI * 2);
+    if (spriteImg) {
+      const row = getDirectionRow(drawAngle);
+      const col = getAnimationCol(unit, isPlayer);
+      ctx.drawImage(
+        spriteImg,
+        col * SPRITE_CELL,
+        row * SPRITE_CELL,
+        SPRITE_CELL,
+        SPRITE_CELL,
+        -drawSize / 2,
+        -drawSize / 2 - 4,
+        drawSize,
+        drawSize
+      );
+      ctx.restore();
+      return;
+    }
+
+    // Vector medieval character fallback only if PNG sprite is still loading
     ctx.fillStyle = bodyColor;
-    ctx.fill();
-    ctx.lineWidth = unit.isBoss ? 3.5 : 2.5;
+    ctx.fillRect(-unit.radius * 0.65, -unit.radius * 0.5, unit.radius * 1.3, unit.radius * 1.25);
+    ctx.fillStyle = "#94a3b8";
+    ctx.fillRect(-unit.radius * 0.5, -unit.radius * 1.0, unit.radius, unit.radius * 0.65);
     ctx.strokeStyle = ringColor;
-    ctx.stroke();
+    ctx.lineWidth = 2;
+    ctx.strokeRect(-unit.radius * 0.5, -unit.radius * 1.0, unit.radius, unit.radius * 0.65);
+    ctx.restore();
+  }
 
-    if (!isPlayer && unit.isBoss) {
-      ctx.strokeStyle = "#fde047";
-      ctx.lineWidth = 2.2;
-      ctx.beginPath();
-      ctx.moveTo(-unit.radius * 0.55, -unit.radius * 0.55);
-      ctx.lineTo(-unit.radius * 0.15, -unit.radius * 0.2);
-      ctx.lineTo(-unit.radius * 0.5, 0);
-      ctx.lineTo(-unit.radius * 0.15, unit.radius * 0.2);
-      ctx.lineTo(-unit.radius * 0.55, unit.radius * 0.55);
-      ctx.stroke();
+  function drawAmbientEmbers() {
+    if (prefersReducedMotion) return;
+    ctx.save();
+    for (let i = 0; i < 10; i++) {
+      const seed = i * 73.17;
+      const x = 40 + ((seed * 19 + animTime * (12 + (i % 4) * 3)) % (ARENA.width - 80));
+      const y = ARENA.height - 30 - ((seed * 11 + animTime * (16 + (i % 3) * 5)) % (ARENA.height - 60));
+      const alpha = 0.16 + 0.18 * Math.sin(animTime * 2.5 + i);
+      ctx.fillStyle = `rgba(253, 224, 71, ${Math.max(0.05, alpha)})`;
+      ctx.fillRect(x, y, 2.2, 2.2);
     }
-
-    const style = isPlayer && skin ? skin.style : "standard";
-    const accentColor = isPlayer && skin ? skin.accentColor : ringColor;
-    const visorColor = isPlayer && skin ? skin.visorColor : "#f8fafc";
-
-    if (style === "hood") {
-      ctx.beginPath();
-      ctx.moveTo(-unit.radius * 0.55, -unit.radius * 0.45);
-      ctx.lineTo(-unit.radius * 0.1, 0);
-      ctx.lineTo(-unit.radius * 0.55, unit.radius * 0.45);
-      ctx.strokeStyle = accentColor;
-      ctx.lineWidth = 2;
-      ctx.stroke();
-    } else if (style === "striker") {
-      ctx.strokeStyle = accentColor;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(-unit.radius * 0.5, -unit.radius * 0.42);
-      ctx.lineTo(unit.radius * 0.1, -unit.radius * 0.42);
-      ctx.moveTo(-unit.radius * 0.5, unit.radius * 0.42);
-      ctx.lineTo(unit.radius * 0.1, unit.radius * 0.42);
-      ctx.stroke();
-    } else if (style === "cyber") {
-      ctx.beginPath();
-      ctx.moveTo(-unit.radius * 0.55, 0);
-      ctx.lineTo(-unit.radius * 0.25, -unit.radius * 0.35);
-      ctx.lineTo(0, 0);
-      ctx.lineTo(-unit.radius * 0.25, unit.radius * 0.35);
-      ctx.closePath();
-      ctx.fillStyle = accentColor;
-      ctx.fill();
-    } else if (style === "visor") {
-      ctx.beginPath();
-      ctx.arc(0, 0, unit.radius * 0.62, Math.PI * 0.65, Math.PI * 1.35);
-      ctx.strokeStyle = accentColor;
-      ctx.lineWidth = 2;
-      ctx.stroke();
-    } else if (style === "crown") {
-      ctx.beginPath();
-      ctx.moveTo(-unit.radius * 0.5, -unit.radius * 0.42);
-      ctx.lineTo(-unit.radius * 0.18, -unit.radius * 0.2);
-      ctx.lineTo(-unit.radius * 0.45, 0);
-      ctx.lineTo(-unit.radius * 0.18, unit.radius * 0.2);
-      ctx.lineTo(-unit.radius * 0.5, unit.radius * 0.42);
-      ctx.strokeStyle = accentColor;
-      ctx.lineWidth = 2;
-      ctx.stroke();
-    }
-
-    if (style === "cyber" || style === "visor") {
-      ctx.fillStyle = visorColor;
-      ctx.beginPath();
-      ctx.roundRect
-        ? ctx.roundRect(unit.radius * 0.22, -unit.radius * 0.4, unit.radius * 0.46, unit.radius * 0.8, 3)
-        : ctx.rect(unit.radius * 0.22, -unit.radius * 0.4, unit.radius * 0.46, unit.radius * 0.8);
-      ctx.fill();
-    } else {
-      ctx.beginPath();
-      ctx.arc(unit.radius * 0.45, 0, unit.radius * 0.28, 0, Math.PI * 2);
-      ctx.fillStyle = visorColor;
-      ctx.fill();
-    }
-
     ctx.restore();
   }
 
@@ -5465,6 +5504,7 @@
       }
     }
 
+    drawAmbientEmbers();
     drawVisualEffects();
     drawDamageFeedback();
     drawFloatingNotices();
@@ -5535,6 +5575,15 @@
 
   window.addEventListener("blur", () => {
     keys.clear();
+  });
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      keys.clear();
+      stopBackgroundMusic();
+    } else if (gameState === "playing" && musicEnabled) {
+      startBackgroundMusic();
+    }
   });
 
   function openHelpOverlay() {

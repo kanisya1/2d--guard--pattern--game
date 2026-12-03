@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2D Guard Pattern Game</title>
+  <link rel="stylesheet" href="style.css?v=19" />
+</head>
+
+<body>
+  <main class="game-shell">
+    <header class="hud-header" aria-label="Game Controls">
+      <div class="hud-left">
+        <span class="badge">PHASE 19</span>
+        <div class="title-group">
+          <h1 class="game-title">2D Guard Pattern Game</h1>
+          <span id="sector-label" class="sector-label">Sector 1: Training Area</span>
+        </div>
+        <span id="status-pill" class="status-pill status-ready">MENU</span>
+      </div>
+
+      <div class="hud-right">
+        <button id="pause-btn" class="btn btn-secondary hidden" type="button" title="Pause Game (P / Esc)">
+          ⏸ Pause
+        </button>
+        <button id="sound-btn" class="btn btn-secondary btn-sound" type="button" aria-pressed="true" title="Toggle Sound (M)">
+          🔊 Sound: ON
+        </button>
+        <button id="hud-help-btn" class="btn btn-secondary" type="button" title="Game Help &amp; Controls (H)">
+          ❓ Help
+        </button>
+        <button id="restart-btn" class="btn btn-secondary hidden" type="button" title="Restart Game (R)">
+          ↻ Restart
+        </button>
+      </div>
+    </header>
+
+    <section class="hud-cards" aria-label="Player Status HUD">
+      <div class="hud-card">
+        <span class="hud-card-label"><i aria-hidden="true">⚑</i> Level</span>
+        <strong id="level-label" class="hud-card-value">1 / 10</strong>
+      </div>
+
+      <div class="hud-card hud-score">
+        <span class="hud-card-label"><i aria-hidden="true">★</i> Score</span>
+        <strong id="score-label" class="hud-card-value">0</strong>
+      </div>
+
+      <div class="hud-card hud-timer">
+        <span class="hud-card-label"><i aria-hidden="true">⏱</i> Time</span>
+        <strong id="timer-label" class="hud-card-value">30s</strong>
+      </div>
+
+      <div class="hud-card hud-health" title="Player Health">
+        <div class="hud-card-row">
+          <span class="hud-card-label"><i aria-hidden="true">✚</i> HP</span>
+          <strong id="health-label" class="hud-card-value">100</strong>
+        </div>
+        <span class="health-bar" aria-hidden="true">
+          <span id="health-bar-fill" class="health-bar-fill"></span>
+        </span>
+      </div>
+
+      <div class="hud-card hud-lives" title="Remaining Lives">
+        <span class="hud-card-label"><i aria-hidden="true">♥</i> Lives</span>
+        <strong id="lives-label" class="hud-card-value">♥♥♥</strong>
+      </div>
+
+      <div class="hud-card hud-loot" title="Coins and Key Status">
+        <div class="hud-loot-item hud-coins">
+          <span class="hud-card-label"><i aria-hidden="true">◉</i> Coins</span>
+          <strong id="coins-label">0</strong>
+        </div>
+        <div class="hud-loot-item hud-key">
+          <span class="hud-card-label"><i aria-hidden="true">⚿</i> Key</span>
+          <strong id="key-label">—</strong>
+        </div>
+      </div>
+    </section>
+
+    <section class="hud-mission-strip" aria-label="Mission and Active Power-Up">
+      <div id="objective-bar" class="objective-bar" aria-live="polite">
+        <div class="objective-main">
+          <span class="objective-tag">OBJECTIVE</span>
+          <strong id="objective-text" class="objective-text">Reach the EXIT zone safely</strong>
+        </div>
+        <div class="objective-meta">
+          <span id="objective-progress" class="objective-progress">Ready</span>
+          <span id="objective-reward" class="objective-reward">+50 pts</span>
+        </div>
+      </div>
+
+      <div id="powerup-card" class="powerup-bar hud-powerup" title="Active Power-Up">
+        <div class="powerup-head">
+          <span class="powerup-tag">⚡ BOOST</span>
+          <strong id="powerup-label">None</strong>
+        </div>
+        <span class="powerup-meter" aria-hidden="true">
+          <span id="powerup-bar-fill" class="powerup-bar-fill"></span>
+        </span>
+      </div>
+    </section>
+
+    <section id="stage-wrapper" class="stage-wrapper" aria-label="Game Arena">
+      <canvas id="game-canvas" width="800" height="500"></canvas>
+      <div id="game-toast" class="game-toast hidden" role="status" aria-live="polite"></div>
+      <div id="achievement-banner" class="achievement-banner hidden" role="status" aria-live="polite">
+        <span id="achievement-banner-icon" class="achievement-banner-icon" aria-hidden="true">🏆</span>
+        <div class="achievement-banner-text">
+          <span class="achievement-banner-kicker">ACHIEVEMENT UNLOCKED</span>
+          <strong id="achievement-banner-title">First Breach</strong>
+        </div>
+      </div>
+
+      <!-- Main Menu Overlay -->
+      <div id="main-menu-overlay" class="overlay">
+        <div class="overlay-card menu-card">
+          <p class="overlay-kicker">ANCIENT CASTLE • 10 SECTORS &amp; 3 BOSSES</p>
+          <h2>2D Guard Pattern Game</h2>
+          <p class="overlay-desc compact-desc">
+            Study guard patrol routes, stay out of sight, and reach the
+            <strong>EXIT</strong> zone before the countdown runs out.
+          </p>
+
+          <div id="menu-progress" class="progress-summary" aria-label="Saved Progress">
+            <div class="progress-stat">
+              <span>Current</span>
+              <strong id="menu-current-level">Level 1</strong>
+            </div>
+            <div class="progress-stat">
+              <span>Unlocked</span>
+              <strong id="menu-unlocked-level">1 / 10</strong>
+            </div>
+            <div class="progress-stat">
+              <span>Completed</span>
+              <strong id="menu-completed-count">0 / 10</strong>
+            </div>
+            <div class="progress-stat">
+              <span>Best Score</span>
+              <strong id="menu-best-score">0</strong>
+            </div>
+            <div class="progress-stat">
+              <span>Total Coins</span>
+              <strong id="menu-total-coins">0</strong>
+            </div>
+          </div>
+
+          <div class="menu-actions">
+            <button id="continue-btn" class="btn btn-primary btn-block" type="button">Continue Game</button>
+            <div class="menu-actions-row">
+              <button id="play-btn" class="btn btn-secondary btn-block" type="button">New Game</button>
+              <button id="levels-btn" class="btn btn-secondary btn-block" type="button">Level Selection</button>
+            </div>
+            <div class="menu-actions-row">
+              <button id="tutorial-btn" class="btn btn-secondary btn-block" type="button">📘 Tutorial</button>
+              <button id="daily-rewards-btn" class="btn btn-secondary btn-block" type="button">🎁 Daily Rewards</button>
+            </div>
+            <div class="menu-actions-row">
+              <button id="shop-btn" class="btn btn-secondary btn-block" type="button">🛒 Game Shop</button>
+              <button id="leaderboard-btn" class="btn btn-secondary btn-block" type="button">📊 Leaderboard</button>
+            </div>
+            <div class="menu-actions-row">
+              <button id="achievements-btn" class="btn btn-secondary btn-block" type="button">🏆 Achievements</button>
+              <button id="settings-btn" class="btn btn-secondary btn-block" type="button">Settings</button>
+            </div>
+            <div class="menu-actions-row">
+              <button id="boss-challenges-btn" class="btn btn-secondary btn-block btn-boss-menu" type="button">⚔️ Boss Challenges</button>
+              <button id="instructions-btn" class="btn btn-secondary btn-block" type="button">❓ Help &amp; Guide</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Level Selection & Boss Challenges Overlay -->
+      <div id="level-select-overlay" class="overlay hidden">
+        <div class="overlay-card wide-card">
+          <p id="levels-kicker" class="overlay-kicker">CASTLE KEEP</p>
+          <h2 id="levels-title">Level Selection</h2>
+          <div class="level-mode-tabs" role="tablist" aria-label="Level Modes">
+            <button id="tab-campaign-btn" class="btn btn-secondary level-tab-btn is-active" type="button" role="tab" aria-selected="true">
+              🏰 Castle Levels (10)
+            </button>
+            <button id="tab-boss-btn" class="btn btn-secondary level-tab-btn" type="button" role="tab" aria-selected="false">
+              ⚔️ Boss Challenges (3)
+            </button>
+          </div>
+          <p id="levels-progress-note" class="overlay-desc compact-desc">
+            Unlocked: Level 1 / 10 • Completed: 0 / 10 • Best Score: 0
+          </p>
+
+          <div id="level-grid" class="level-grid"></div>
+
+          <div class="overlay-footer">
+            <button id="levels-back-btn" class="btn btn-secondary" type="button">Back to Menu</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Achievements & Trophies Overlay -->
+      <div id="achievements-overlay" class="overlay hidden">
+        <div class="overlay-card wide-card">
+          <p class="overlay-kicker">TROPHY CASE</p>
+          <h2>Achievements &amp; Trophies</h2>
+          <p id="achievements-summary" class="overlay-desc compact-desc">
+            Unlocked: 0 / 7 Trophies
+          </p>
+
+          <div id="achievements-grid" class="achievements-grid"></div>
+
+          <div class="overlay-footer">
+            <button id="achievements-back-btn" class="btn btn-secondary" type="button">Back to Menu</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Leaderboard & High Score Overlay -->
+      <div id="leaderboard-overlay" class="overlay hidden">
+        <div class="overlay-card wide-card">
+          <p class="overlay-kicker">RECORDS &amp; RANKINGS</p>
+          <h2>Leaderboard</h2>
+
+          <div class="leaderboard-summary" aria-label="Overall Records">
+            <div class="progress-stat highlight-stat">
+              <span>Best Overall Score</span>
+              <strong id="lb-best-score">0</strong>
+            </div>
+            <div class="progress-stat">
+              <span>Fastest Clear</span>
+              <strong id="lb-fastest-time">—</strong>
+            </div>
+            <div class="progress-stat">
+              <span>Total Coins</span>
+              <strong id="lb-total-coins">0</strong>
+            </div>
+            <div class="progress-stat">
+              <span>Levels Cleared</span>
+              <strong id="lb-cleared-count">0 / 10</strong>
+            </div>
+          </div>
+
+          <div id="leaderboard-list" class="leaderboard-list" aria-label="Level Records"></div>
+
+          <div class="overlay-footer">
+            <button id="leaderboard-back-btn" class="btn btn-secondary" type="button">Back to Menu</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Game Shop & Skins Overlay -->
+      <div id="shop-overlay" class="overlay hidden">
+        <div class="overlay-card wide-card shop-card-shell">
+          <p class="overlay-kicker">OPERATIVE ARMORY</p>
+          <h2>Game Shop</h2>
+
+          <div class="shop-balance-bar">
+            <div class="shop-balance-pill">
+              <span class="shop-coin-dot" aria-hidden="true">◉</span>
+              <span>Available Coins:</span>
+              <strong id="shop-coin-balance">0</strong>
+            </div>
+            <div class="shop-equipped-pill">
+              <span>Equipped:</span>
+              <strong id="shop-equipped-name">Cobalt Agent</strong>
+            </div>
+          </div>
+
+          <p id="shop-status-msg" class="shop-status-msg hidden" role="status" aria-live="polite"></p>
+
+          <div id="shop-grid" class="shop-grid" aria-label="Unlockable Player Skins"></div>
+
+          <div class="overlay-footer">
+            <button id="shop-back-btn" class="btn btn-secondary" type="button">Back to Menu</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Daily Rewards & Login Bonus Overlay -->
+      <div id="daily-rewards-overlay" class="overlay hidden">
+        <div class="overlay-card wide-card shop-card-shell">
+          <p class="overlay-kicker">LOGIN BONUS CALENDAR</p>
+          <h2>Daily Rewards</h2>
+
+          <div class="daily-summary-bar">
+            <div class="shop-balance-pill">
+              <span class="shop-coin-dot" aria-hidden="true">◉</span>
+              <span>Coins:</span>
+              <strong id="daily-coin-balance">0</strong>
+            </div>
+            <div class="daily-countdown-pill">
+              <span id="daily-streak-label" class="daily-streak-tag">Day 1 / 7</span>
+              <span id="daily-countdown-text">Ready to claim today!</span>
+            </div>
+          </div>
+
+          <p id="daily-status-msg" class="shop-status-msg hidden" role="status" aria-live="polite"></p>
+
+          <div id="daily-grid" class="daily-grid" aria-label="7-Day Daily Reward Calendar"></div>
+
+          <div class="overlay-footer">
+            <button id="claim-daily-btn" class="btn btn-primary" type="button">Claim Reward</button>
+            <button id="daily-back-btn" class="btn btn-secondary" type="button">Back to Menu</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive Tutorial Overlay -->
+      <div id="tutorial-overlay" class="overlay hidden">
+        <div class="overlay-card wide-card tutorial-card-shell">
+          <div class="tutorial-top-bar">
+            <span id="tutorial-kicker" class="overlay-kicker">INTERACTIVE TUTORIAL</span>
+            <span id="tutorial-step-count" class="tutorial-step-count">Step 1 / 8</span>
+          </div>
+
+          <div class="tutorial-progress-track" aria-hidden="true">
+            <span id="tutorial-progress-fill" class="tutorial-progress-fill"></span>
+          </div>
+
+          <h2 id="tutorial-title">Welcome, Operative</h2>
+
+          <div class="tutorial-stage-box">
+            <canvas id="tutorial-preview-canvas" width="340" height="118" aria-label="Interactive Tutorial Preview"></canvas>
+            <div id="tutorial-keys-demo" class="tutorial-keys-demo hidden" aria-label="Try movement controls">
+              <div class="tutorial-key-row">
+                <button class="tutorial-pad-btn" data-dir="up" type="button">▲ / W</button>
+              </div>
+              <div class="tutorial-key-row">
+                <button class="tutorial-pad-btn" data-dir="left" type="button">◀ / A</button>
+                <button class="tutorial-pad-btn" data-dir="down" type="button">▼ / S</button>
+                <button class="tutorial-pad-btn" data-dir="right" type="button">▶ / D</button>
+              </div>
+            </div>
+          </div>
+
+          <p id="tutorial-body" class="overlay-desc tutorial-body"></p>
+          <div id="tutorial-tip" class="tutorial-tip"></div>
+
+          <div id="tutorial-dots" class="tutorial-dots" aria-label="Tutorial Steps"></div>
+
+          <div class="tutorial-actions">
+            <button id="tutorial-skip-btn" class="btn btn-secondary" type="button">Skip Tutorial</button>
+            <div class="tutorial-nav-group">
+              <button id="tutorial-prev-btn" class="btn btn-secondary" type="button">← Previous</button>
+              <button id="tutorial-next-btn" class="btn btn-primary" type="button">Next →</button>
+              <button id="tutorial-finish-btn" class="btn btn-primary hidden" type="button">Finish Tutorial ✓</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Settings Overlay -->
+      <div id="settings-overlay" class="overlay hidden">
+        <div class="overlay-card">
+          <p class="overlay-kicker">AUDIO &amp; PREFERENCES</p>
+          <h2>Settings</h2>
+
+          <div class="settings-list">
+            <div class="setting-row">
+              <div class="setting-info">
+                <strong>Sound Effects</strong>
+                <span>Footsteps, alerts, and level cues</span>
+              </div>
+              <button id="settings-sound-btn" class="btn btn-secondary btn-sound" type="button" aria-pressed="true">
+                ON
+              </button>
+            </div>
+
+            <div class="setting-row">
+              <div class="setting-info">
+                <strong>Background Music</strong>
+                <span>Subtle ambient stealth pulse</span>
+              </div>
+              <button id="settings-music-btn" class="btn btn-secondary btn-sound" type="button" aria-pressed="true">
+                ON
+              </button>
+            </div>
+
+            <div class="setting-row setting-row-col">
+              <div class="setting-header">
+                <strong>Master Volume</strong>
+                <span id="volume-value" class="volume-value">70%</span>
+              </div>
+              <input id="volume-slider" class="volume-slider" type="range" min="0" max="100" value="70" aria-label="Master Volume" />
+            </div>
+
+            <div class="setting-row">
+              <div class="setting-info">
+                <strong>Saved Progress</strong>
+                <span>Clear levels, high scores, coins, shop skins &amp; trophies</span>
+              </div>
+              <button id="reset-progress-btn" class="btn btn-danger-outline" type="button">
+                Reset Progress
+              </button>
+            </div>
+
+            <div id="reset-confirm-box" class="reset-confirm-box hidden" role="alert">
+              <p>Reset all saved levels, high scores, coins, shop skins, and trophies?</p>
+              <div class="reset-confirm-actions">
+                <button id="confirm-reset-btn" class="btn btn-danger" type="button">Yes, Reset</button>
+                <button id="cancel-reset-btn" class="btn btn-secondary" type="button">Cancel</button>
+              </div>
+            </div>
+          </div>
+
+          <p id="settings-status-msg" class="settings-status-msg hidden"></p>
+
+          <div class="overlay-footer">
+            <button id="settings-back-btn" class="btn btn-primary" type="button">Back to Menu</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Help & Instructions Overlay -->
+      <div id="instructions-overlay" class="overlay hidden">
+        <div class="overlay-card wide-card">
+          <p class="overlay-kicker">OPERATIVE HELP CENTER</p>
+          <h2>Help &amp; Game Guide</h2>
+
+          <ul class="instructions-list">
+            <li><strong>Controls &amp; Movement:</strong> Use <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> to move smoothly in 8 directions. Press <kbd>P</kbd>/<kbd>Esc</kbd> to pause, <kbd>M</kbd> for sound, <kbd>H</kbd> for help, and <kbd>R</kbd> to restart.</li>
+            <li><strong>Guards &amp; Patrol Patterns:</strong> Stay outside yellow vision cones and watch dashed patrol routes — guards loop or sweep corridors and pause briefly at corners. Walls block guard sightlines.</li>
+            <li><strong>Collectibles &amp; Power-Ups:</strong> Collect coins (<strong>+25 pts</strong> &amp; shop currency), keys (<strong>⚿</strong>) to open locked doors, and boosts (<strong>Speed</strong>, <strong>Shield</strong>, <strong>+50 HP</strong>).</li>
+            <li><strong>Missions &amp; Extraction:</strong> Complete each sector's <strong>Mission Objective</strong> (coins, key, or switch) to unlock the green <strong>EXIT</strong> and earn bonus objective points.</li>
+            <li><strong>Health, Lives, Timer &amp; Score:</strong> You start with <strong>100 HP</strong> and <strong>3 lives</strong> (getting caught deals <strong>50 damage</strong>). Pausing freezes the countdown timer. Score carries across all 10 levels (<strong>+100 base</strong> + <strong>5 pts/sec</strong> left).</li>
+            <li><strong>Shop, Daily Rewards &amp; Records:</strong> Claim 7-day login bonuses, unlock skins in the <strong>Game Shop</strong>, earn <strong>Achievements</strong>, and beat your records on the <strong>Leaderboard</strong>.</li>
+          </ul>
+
+          <div class="overlay-footer">
+            <button id="help-launch-tutorial-btn" class="btn btn-secondary" type="button">📘 Interactive Tutorial</button>
+            <button id="instructions-back-btn" class="btn btn-primary" type="button">Back</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pause Menu Overlay -->
+      <div id="pause-overlay" class="overlay hidden">
+        <div class="overlay-card menu-card">
+          <p class="overlay-kicker">MISSION PAUSED</p>
+          <h2>Game Paused</h2>
+          <p id="pause-summary" class="overlay-desc">Level 1 / 10 • Score: 0</p>
+
+          <div class="menu-actions">
+            <button id="resume-btn" class="btn btn-primary btn-block" type="button">Resume</button>
+            <button id="pause-restart-btn" class="btn btn-secondary btn-block" type="button">Restart Level</button>
+            <button id="pause-menu-btn" class="btn btn-secondary btn-block" type="button">Main Menu</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- End / Result Overlay (Level Complete, Game Over, or Congratulations) -->
+      <div id="result-overlay" class="overlay hidden">
+        <div class="overlay-card">
+          <p id="result-kicker" class="overlay-kicker">STATUS</p>
+          <h2 id="result-title">Mission Update</h2>
+          <p id="result-desc" class="overlay-desc"></p>
+          <p id="result-record-badge" class="result-record-badge hidden"></p>
+          <p id="result-score" class="result-score hidden"></p>
+          <div class="result-actions">
+            <button id="result-restart-btn" class="btn btn-primary" type="button">
+              Retry
+            </button>
+            <button id="result-menu-btn" class="btn btn-secondary" type="button">
+              Main Menu
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="legend">
+      <span><i class="dot dot-player"></i> Operative (You)</span>
+      <span><i class="dot dot-guard"></i> Guard &amp; Vision Cone</span>
+      <span><i class="dot dot-coin"></i> Coin (+25) &amp; Key</span>
+      <span><i class="dot dot-powerup"></i> Power-Up</span>
+      <span><i class="dot dot-goal"></i> Extraction Zone</span>
+    </footer>
+  </main>
+
+  <script src="game.js?v=19"></script>
+</body>
+
+</html>
