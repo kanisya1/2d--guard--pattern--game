@@ -5,14 +5,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>2D Guard Pattern Game</title>
-  <link rel="stylesheet" href="style.css?v=17" />
+  <link rel="stylesheet" href="style.css?v=18" />
 </head>
 
 <body>
   <main class="game-shell">
     <header class="hud-header" aria-label="Game Controls">
       <div class="hud-left">
-        <span class="badge">PHASE 17</span>
+        <span class="badge">PHASE 18</span>
         <div class="title-group">
           <h1 class="game-title">2D Guard Pattern Game</h1>
           <span id="sector-label" class="sector-label">Sector 1: Training Area</span>
@@ -39,7 +39,7 @@
     <section class="hud-cards" aria-label="Player Status HUD">
       <div class="hud-card">
         <span class="hud-card-label"><i aria-hidden="true">⚑</i> Level</span>
-        <strong id="level-label" class="hud-card-value">1 / 6</strong>
+        <strong id="level-label" class="hud-card-value">1 / 10</strong>
       </div>
 
       <div class="hud-card hud-score">
@@ -116,7 +116,7 @@
       <!-- Main Menu Overlay -->
       <div id="main-menu-overlay" class="overlay">
         <div class="overlay-card menu-card">
-          <p class="overlay-kicker">G0329 STEALTH • 6 LEVELS</p>
+          <p class="overlay-kicker">G0329 STEALTH • 10 LEVELS</p>
           <h2>2D Guard Pattern Game</h2>
           <p class="overlay-desc compact-desc">
             Study guard patrol routes, stay out of sight, and reach the
@@ -130,11 +130,11 @@
             </div>
             <div class="progress-stat">
               <span>Unlocked</span>
-              <strong id="menu-unlocked-level">1 / 6</strong>
+              <strong id="menu-unlocked-level">1 / 10</strong>
             </div>
             <div class="progress-stat">
               <span>Completed</span>
-              <strong id="menu-completed-count">0 / 6</strong>
+              <strong id="menu-completed-count">0 / 10</strong>
             </div>
             <div class="progress-stat">
               <span>Best Score</span>
@@ -175,7 +175,7 @@
           <p class="overlay-kicker">CHOOSE SECTOR</p>
           <h2>Level Selection</h2>
           <p id="levels-progress-note" class="overlay-desc compact-desc">
-            Unlocked: Level 1 / 6 • Completed: 0 / 6 • Best Score: 0
+            Unlocked: Level 1 / 10 • Completed: 0 / 10 • Best Score: 0
           </p>
 
           <div id="level-grid" class="level-grid"></div>
@@ -224,7 +224,7 @@
             </div>
             <div class="progress-stat">
               <span>Levels Cleared</span>
-              <strong id="lb-cleared-count">0 / 6</strong>
+              <strong id="lb-cleared-count">0 / 10</strong>
             </div>
           </div>
 
@@ -410,7 +410,7 @@
             <li><strong>Guards &amp; Patrol Patterns:</strong> Stay outside yellow vision cones and watch dashed patrol routes — guards loop or sweep corridors and pause briefly at corners. Walls block guard sightlines.</li>
             <li><strong>Collectibles &amp; Power-Ups:</strong> Collect coins (<strong>+25 pts</strong> &amp; shop currency), keys (<strong>⚿</strong>) to open locked doors, and boosts (<strong>Speed</strong>, <strong>Shield</strong>, <strong>+50 HP</strong>).</li>
             <li><strong>Missions &amp; Extraction:</strong> Complete each sector's <strong>Mission Objective</strong> (coins, key, or switch) to unlock the green <strong>EXIT</strong> and earn bonus objective points.</li>
-            <li><strong>Health, Lives, Timer &amp; Score:</strong> You start with <strong>100 HP</strong> and <strong>3 lives</strong> (getting caught deals <strong>50 damage</strong>). Pausing freezes the countdown timer. Score carries across all 6 levels (<strong>+100 base</strong> + <strong>5 pts/sec</strong> left).</li>
+            <li><strong>Health, Lives, Timer &amp; Score:</strong> You start with <strong>100 HP</strong> and <strong>3 lives</strong> (getting caught deals <strong>50 damage</strong>). Pausing freezes the countdown timer. Score carries across all 10 levels (<strong>+100 base</strong> + <strong>5 pts/sec</strong> left).</li>
             <li><strong>Shop, Daily Rewards &amp; Records:</strong> Claim 7-day login bonuses, unlock skins in the <strong>Game Shop</strong>, earn <strong>Achievements</strong>, and beat your records on the <strong>Leaderboard</strong>.</li>
           </ul>
 
@@ -426,7 +426,7 @@
         <div class="overlay-card menu-card">
           <p class="overlay-kicker">MISSION PAUSED</p>
           <h2>Game Paused</h2>
-          <p id="pause-summary" class="overlay-desc">Level 1 / 6 • Score: 0</p>
+          <p id="pause-summary" class="overlay-desc">Level 1 / 10 • Score: 0</p>
 
           <div class="menu-actions">
             <button id="resume-btn" class="btn btn-primary btn-block" type="button">Resume</button>
@@ -465,7 +465,7 @@
     </footer>
   </main>
 
-  <script src="game.js?v=17"></script>
+  <script src="game.js?v=18"></script>
 </body>
 
 </html>

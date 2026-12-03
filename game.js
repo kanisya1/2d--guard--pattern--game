@@ -170,7 +170,7 @@
     {
       id: "all_levels",
       title: "Phantom Operative",
-      desc: "Complete all 6 security levels.",
+      desc: "Complete all 10 security levels.",
       icon: "★",
     },
     {
@@ -200,7 +200,7 @@
     {
       id: "mission_master",
       title: "Mission Specialist",
-      desc: "Complete all mission objectives across all 6 levels.",
+      desc: "Complete all mission objectives across all 10 levels.",
       icon: "🏆",
     },
   ];
@@ -299,7 +299,7 @@
   const TUTORIAL_STEPS = [
     {
       title: "1. Controls & Overview",
-      body: "Infiltrate all 6 security sectors, complete each mission objective, and reach the green EXIT zone before time runs out. Use W A S D or Arrow Keys to move, P / Esc to pause, M to mute sound, H for Help, and R to restart.",
+      body: "Infiltrate all 10 security sectors, complete each mission objective, and reach the green EXIT zone before time runs out. Use W A S D or Arrow Keys to move, P / Esc to pause, M to mute sound, H for Help, and R to restart.",
       tip: "Look above: the top-right bar lets you Pause, toggle Sound, or open Help anytime!",
       highlight: "controls",
       mode: "controls",
@@ -355,7 +355,7 @@
     },
   ];
 
-  // All 6 levels with distinct, learnable patrol patterns and progressive difficulty
+  // All 10 levels with distinct, learnable patrol patterns and progressive difficulty
   const LEVELS = [
     {
       name: "Sector 1: Training Area",
@@ -837,6 +837,419 @@
         reward: 150,
       },
     },
+    {
+      name: "Sector 7: Cryo Vault",
+      description: "Dual-wing cryo storage guarded by looping wardens.",
+      theme: {
+        floor: "#08171c",
+        grid: "rgba(45, 212, 191, 0.08)",
+        border: "#115e59",
+        wallFill: "#0f2930",
+        wallStroke: "#14b8a6",
+        wallAccent: "#2dd4bf",
+        accent: "#2dd4bf",
+        floorStripe: "rgba(45, 212, 191, 0.06)",
+      },
+      decorations: [
+        { type: "lane", x: 130, y: 82, w: 540, h: 56 },
+        { type: "lane", x: 130, y: 362, w: 540, h: 56 },
+        { type: "light", x: 230, y: 250, r: 75, color: "rgba(45, 212, 191, 0.09)" },
+        { type: "light", x: 570, y: 250, r: 75, color: "rgba(45, 212, 191, 0.09)" },
+        { type: "computer", x: 46, y: 44, w: 34, h: 18 },
+        { type: "computer", x: 720, y: 438, w: 34, h: 18 },
+        { type: "crate", x: 48, y: 436, w: 26, h: 22 },
+        { type: "sign", x: 400, y: 44, text: "CRYO VAULT" },
+      ],
+      timeLimit: 58,
+      startZone: { x: 28, y: 205, w: 80, h: 90 },
+      goalZone: { x: 692, y: 205, w: 80, h: 90 },
+      playerSpawn: { x: 68, y: 250 },
+      walls: [
+        { x: 175, y: 130, w: 38, h: 90 },
+        { x: 175, y: 280, w: 38, h: 90 },
+        { x: 380, y: 185, w: 40, h: 130 },
+        { x: 587, y: 130, w: 38, h: 90 },
+        { x: 587, y: 280, w: 38, h: 90 },
+      ],
+      guards: [
+        {
+          patrolType: "loop",
+          speed: 146,
+          visionRange: 200,
+          visionHalfFovDeg: 34,
+          pauseDuration: 0.4,
+          route: [
+            { x: 270, y: 95 },
+            { x: 345, y: 95 },
+            { x: 345, y: 405 },
+            { x: 270, y: 405 },
+          ],
+        },
+        {
+          patrolType: "loop",
+          speed: 146,
+          visionRange: 200,
+          visionHalfFovDeg: 34,
+          pauseDuration: 0.4,
+          route: [
+            { x: 530, y: 405 },
+            { x: 455, y: 405 },
+            { x: 455, y: 95 },
+            { x: 530, y: 95 },
+          ],
+        },
+        {
+          patrolType: "pingpong",
+          speed: 152,
+          visionRange: 195,
+          visionHalfFovDeg: 33,
+          pauseDuration: 0.4,
+          route: [
+            { x: 145, y: 70 },
+            { x: 655, y: 70 },
+          ],
+        },
+      ],
+      coins: [
+        { x: 135, y: 110 },
+        { x: 308, y: 250 },
+        { x: 400, y: 120 },
+        { x: 492, y: 250 },
+        { x: 655, y: 410 },
+      ],
+      key: { x: 400, y: 385 },
+      powerUps: [
+        { type: "speed", x: 135, y: 390 },
+        { type: "shield", x: 655, y: 110 },
+      ],
+      switch: null,
+      mission: {
+        type: "vault",
+        targetCoins: 4,
+        requireKey: true,
+        label: "Collect 4 coins & cryo key",
+        reward: 165,
+      },
+    },
+    {
+      name: "Sector 8: Reactor Core",
+      description: "Cross-patrolling sentries around twin reactor blocks.",
+      theme: {
+        floor: "#191009",
+        grid: "rgba(251, 146, 60, 0.08)",
+        border: "#7c2d12",
+        wallFill: "#2c180b",
+        wallStroke: "#f97316",
+        wallAccent: "#fb923c",
+        accent: "#fb923c",
+        floorStripe: "rgba(249, 115, 22, 0.06)",
+      },
+      decorations: [
+        { type: "lane", x: 170, y: 218, w: 460, h: 64 },
+        { type: "light", x: 285, y: 250, r: 85, color: "rgba(251, 146, 60, 0.09)" },
+        { type: "light", x: 515, y: 250, r: 85, color: "rgba(251, 146, 60, 0.09)" },
+        { type: "computer", x: 46, y: 438, w: 36, h: 18 },
+        { type: "computer", x: 718, y: 44, w: 36, h: 18 },
+        { type: "crate", x: 115, y: 44, w: 24, h: 22 },
+        { type: "crate", x: 660, y: 434, w: 24, h: 22 },
+        { type: "sign", x: 400, y: 46, text: "REACTOR CORE" },
+      ],
+      timeLimit: 60,
+      startZone: { x: 28, y: 45, w: 80, h: 95 },
+      goalZone: { x: 692, y: 360, w: 80, h: 95 },
+      playerSpawn: { x: 68, y: 92 },
+      walls: [
+        { x: 170, y: 110, w: 50, h: 120 },
+        { x: 170, y: 290, w: 50, h: 110 },
+        { x: 375, y: 140, w: 50, h: 220 },
+        { x: 580, y: 100, w: 50, h: 110 },
+        { x: 580, y: 270, w: 50, h: 120 },
+      ],
+      guards: [
+        {
+          patrolType: "loop",
+          speed: 152,
+          visionRange: 205,
+          visionHalfFovDeg: 35,
+          pauseDuration: 0.38,
+          route: [
+            { x: 265, y: 90 },
+            { x: 340, y: 90 },
+            { x: 340, y: 415 },
+            { x: 265, y: 415 },
+          ],
+        },
+        {
+          patrolType: "loop",
+          speed: 152,
+          visionRange: 205,
+          visionHalfFovDeg: 35,
+          pauseDuration: 0.38,
+          route: [
+            { x: 535, y: 415 },
+            { x: 460, y: 415 },
+            { x: 460, y: 90 },
+            { x: 535, y: 90 },
+          ],
+        },
+        {
+          patrolType: "pingpong",
+          speed: 158,
+          visionRange: 200,
+          visionHalfFovDeg: 34,
+          pauseDuration: 0.38,
+          route: [
+            { x: 130, y: 435 },
+            { x: 655, y: 435 },
+          ],
+        },
+      ],
+      coins: [
+        { x: 130, y: 260 },
+        { x: 300, y: 250 },
+        { x: 400, y: 85 },
+        { x: 500, y: 250 },
+        { x: 665, y: 120 },
+        { x: 665, y: 240 },
+      ],
+      key: null,
+      powerUps: [
+        { type: "speed", x: 130, y: 170 },
+        { type: "health", x: 500, y: 415 },
+      ],
+      switch: { x: 400, y: 415 },
+      mission: {
+        type: "reactor",
+        targetCoins: 4,
+        targetPowerUps: 1,
+        requireSwitch: true,
+        label: "Flip terminal, 4 coins & 1 boost",
+        reward: 180,
+      },
+    },
+    {
+      name: "Sector 9: Laser Spire",
+      description: "Diamond guard circuits inside a high-alert spire.",
+      theme: {
+        floor: "#150b1f",
+        grid: "rgba(217, 70, 239, 0.08)",
+        border: "#701a75",
+        wallFill: "#251036",
+        wallStroke: "#d946ef",
+        wallAccent: "#e879f9",
+        accent: "#e879f9",
+        floorStripe: "rgba(217, 70, 239, 0.06)",
+      },
+      decorations: [
+        { type: "lane", x: 155, y: 110, w: 490, h: 54 },
+        { type: "lane", x: 155, y: 336, w: 490, h: 54 },
+        { type: "light", x: 400, y: 250, r: 100, color: "rgba(217, 70, 239, 0.09)" },
+        { type: "light", x: 205, y: 250, r: 65, color: "rgba(232, 121, 249, 0.08)" },
+        { type: "light", x: 595, y: 250, r: 65, color: "rgba(232, 121, 249, 0.08)" },
+        { type: "computer", x: 46, y: 44, w: 34, h: 18 },
+        { type: "computer", x: 720, y: 438, w: 34, h: 18 },
+        { type: "plant", x: 48, y: 446 },
+        { type: "plant", x: 748, y: 48 },
+        { type: "sign", x: 400, y: 44, text: "LASER SPIRE" },
+      ],
+      timeLimit: 62,
+      startZone: { x: 28, y: 205, w: 78, h: 90 },
+      goalZone: { x: 694, y: 205, w: 78, h: 90 },
+      playerSpawn: { x: 67, y: 250 },
+      walls: [
+        { x: 165, y: 165, w: 40, h: 170 },
+        { x: 315, y: 55, w: 36, h: 125 },
+        { x: 315, y: 320, w: 36, h: 125 },
+        { x: 449, y: 165, w: 40, h: 170 },
+        { x: 595, y: 55, w: 36, h: 125 },
+        { x: 595, y: 320, w: 36, h: 125 },
+      ],
+      guards: [
+        {
+          patrolType: "loop",
+          speed: 156,
+          visionRange: 205,
+          visionHalfFovDeg: 35,
+          pauseDuration: 0.34,
+          route: [
+            { x: 255, y: 85 },
+            { x: 280, y: 250 },
+            { x: 255, y: 415 },
+            { x: 230, y: 250 },
+          ],
+        },
+        {
+          patrolType: "pingpong",
+          speed: 162,
+          visionRange: 200,
+          visionHalfFovDeg: 35,
+          pauseDuration: 0.34,
+          route: [
+            { x: 400, y: 90 },
+            { x: 400, y: 410 },
+          ],
+        },
+        {
+          patrolType: "loop",
+          speed: 156,
+          visionRange: 205,
+          visionHalfFovDeg: 35,
+          pauseDuration: 0.34,
+          route: [
+            { x: 540, y: 415 },
+            { x: 570, y: 250 },
+            { x: 540, y: 85 },
+            { x: 515, y: 250 },
+          ],
+        },
+        {
+          patrolType: "pingpong",
+          speed: 154,
+          visionRange: 195,
+          visionHalfFovDeg: 34,
+          pauseDuration: 0.36,
+          route: [
+            { x: 130, y: 95 },
+            { x: 130, y: 405 },
+          ],
+        },
+      ],
+      coins: [
+        { x: 130, y: 145 },
+        { x: 255, y: 155 },
+        { x: 400, y: 130 },
+        { x: 400, y: 370 },
+        { x: 540, y: 350 },
+        { x: 660, y: 115 },
+      ],
+      key: { x: 660, y: 390 },
+      powerUps: [
+        { type: "shield", x: 130, y: 355 },
+        { type: "speed", x: 400, y: 250 },
+        { type: "health", x: 540, y: 115 },
+      ],
+      switch: { x: 255, y: 365 },
+      mission: {
+        type: "spire",
+        targetCoins: 4,
+        requireSwitch: true,
+        requireKey: true,
+        label: "Switch, 4 coins & spire key",
+        reward: 200,
+      },
+    },
+    {
+      name: "Sector 10: Omega Citadel",
+      description: "Elite final citadel with 4 coordinated patrol units.",
+      theme: {
+        floor: "#140b0e",
+        grid: "rgba(250, 204, 21, 0.07)",
+        border: "#854d0e",
+        wallFill: "#241318",
+        wallStroke: "#eab308",
+        wallAccent: "#facc15",
+        accent: "#facc15",
+        floorStripe: "rgba(250, 204, 21, 0.06)",
+      },
+      decorations: [
+        { type: "lane", x: 150, y: 215, w: 500, h: 70 },
+        { type: "light", x: 400, y: 250, r: 110, color: "rgba(250, 204, 21, 0.09)" },
+        { type: "light", x: 650, y: 90, r: 75, color: "rgba(34, 197, 94, 0.08)" },
+        { type: "light", x: 150, y: 410, r: 75, color: "rgba(245, 158, 11, 0.08)" },
+        { type: "computer", x: 46, y: 44, w: 34, h: 18 },
+        { type: "computer", x: 86, y: 44, w: 34, h: 18 },
+        { type: "computer", x: 718, y: 440, w: 34, h: 18 },
+        { type: "crate", x: 48, y: 305, w: 24, h: 22 },
+        { type: "plant", x: 748, y: 305 },
+        { type: "sign", x: 400, y: 44, text: "OMEGA CITADEL" },
+      ],
+      timeLimit: 68,
+      startZone: { x: 28, y: 360, w: 80, h: 95 },
+      goalZone: { x: 692, y: 45, w: 80, h: 95 },
+      playerSpawn: { x: 68, y: 407 },
+      walls: [
+        { x: 170, y: 175, w: 42, h: 165 },
+        { x: 315, y: 75, w: 42, h: 130 },
+        { x: 315, y: 295, w: 42, h: 130 },
+        { x: 443, y: 75, w: 42, h: 130 },
+        { x: 443, y: 295, w: 42, h: 130 },
+        { x: 588, y: 160, w: 42, h: 165 },
+      ],
+      guards: [
+        {
+          patrolType: "loop",
+          speed: 160,
+          visionRange: 210,
+          visionHalfFovDeg: 36,
+          pauseDuration: 0.3,
+          route: [
+            { x: 245, y: 95 },
+            { x: 285, y: 95 },
+            { x: 285, y: 405 },
+            { x: 245, y: 405 },
+          ],
+        },
+        {
+          patrolType: "pingpong",
+          speed: 168,
+          visionRange: 205,
+          visionHalfFovDeg: 36,
+          pauseDuration: 0.3,
+          route: [
+            { x: 400, y: 65 },
+            { x: 400, y: 435 },
+          ],
+        },
+        {
+          patrolType: "loop",
+          speed: 160,
+          visionRange: 210,
+          visionHalfFovDeg: 36,
+          pauseDuration: 0.3,
+          route: [
+            { x: 555, y: 405 },
+            { x: 515, y: 405 },
+            { x: 515, y: 95 },
+            { x: 555, y: 95 },
+          ],
+        },
+        {
+          patrolType: "pingpong",
+          speed: 165,
+          visionRange: 205,
+          visionHalfFovDeg: 35,
+          pauseDuration: 0.3,
+          route: [
+            { x: 655, y: 395 },
+            { x: 655, y: 165 },
+          ],
+        },
+      ],
+      coins: [
+        { x: 132, y: 110 },
+        { x: 265, y: 250 },
+        { x: 400, y: 140 },
+        { x: 400, y: 360 },
+        { x: 535, y: 250 },
+        { x: 660, y: 290 },
+      ],
+      key: { x: 660, y: 425 },
+      powerUps: [
+        { type: "speed", x: 132, y: 250 },
+        { type: "shield", x: 400, y: 250 },
+        { type: "health", x: 535, y: 115 },
+      ],
+      switch: { x: 132, y: 80 },
+      mission: {
+        type: "citadel",
+        targetCoins: 5,
+        targetPowerUps: 1,
+        requireSwitch: true,
+        requireKey: true,
+        label: "Switch, 5 coins, 1 boost & key",
+        reward: 250,
+      },
+    },
   ];
 
   const keys = new Set();
@@ -1035,6 +1448,12 @@
     }
     const completedLevels = Array.from(completedSet).sort((a, b) => a - b);
 
+    const maxCompleted =
+      completedLevels.length > 0 ? completedLevels[completedLevels.length - 1] : -1;
+    const minUnlockedFromCompleted =
+      maxCompleted >= 0 ? Math.min(maxIdx, maxCompleted + 1) : 0;
+    const adjustedHighestUnlocked = Math.max(highestUnlockedLevel, minUnlockedFromCompleted);
+
     const missionSet = new Set();
     if (Array.isArray(raw.completedMissions)) {
       for (const item of raw.completedMissions) {
@@ -1126,7 +1545,7 @@
     const volRaw = Number(rawSettings.masterVolume);
 
     return {
-      highestUnlockedLevel,
+      highestUnlockedLevel: adjustedHighestUnlocked,
       completedLevels,
       completedMissions,
       bestScore,
@@ -2611,15 +3030,23 @@
       const card = document.createElement("button");
       card.type = "button";
       const isCompleted = completedSet.has(idx);
-      const isHighest = idx === highestIdx;
+      const isUnlocked = idx <= highestIdx || isCompleted;
+      const isCurrent = idx === highestIdx && isUnlocked;
+      const isLocked = !isUnlocked;
 
-      card.className = `level-card${isHighest ? " is-current" : ""}${isCompleted ? " is-completed" : ""}`;
+      card.className = `level-card${isCurrent ? " is-current" : ""}${
+        isCompleted ? " is-completed" : ""
+      }${isLocked ? " is-locked" : ""}`;
+      card.disabled = isLocked;
       const guardLabel = lvl.guards.length === 1 ? "1 Guard" : `${lvl.guards.length} Guards`;
+      const descText = lvl.description || (lvl.mission ? lvl.mission.label : "");
 
-      let tagHtml = "";
-      if (isCompleted) {
+      let tagHtml = '<span class="level-card-tag">UNLOCKED</span>';
+      if (isLocked) {
+        tagHtml = '<span class="level-card-tag tag-locked">🔒 LOCKED</span>';
+      } else if (isCompleted) {
         tagHtml = '<span class="level-card-tag tag-done">CLEARED</span>';
-      } else if (isHighest) {
+      } else if (isCurrent) {
         tagHtml = '<span class="level-card-tag">CURRENT</span>';
       }
 
@@ -2629,13 +3056,16 @@
           ${tagHtml}
         </div>
         <div class="level-card-title"><i class="level-card-theme" style="background:${lvl.theme ? lvl.theme.accent : "#38bdf8"}"></i>${lvl.name.replace(/^Sector \d+:\s*/, "")}</div>
+        <div class="level-card-desc">${descText}</div>
         <div class="level-card-meta">${guardLabel} • ${lvl.timeLimit}s</div>
       `;
 
-      card.addEventListener("click", () => {
-        selectedLevelIndex = idx;
-        startGameAtLevel(idx);
-      });
+      if (!isLocked) {
+        card.addEventListener("click", () => {
+          selectedLevelIndex = idx;
+          startGameAtLevel(idx);
+        });
+      }
 
       levelGrid.appendChild(card);
     });
@@ -2677,6 +3107,8 @@
     loadLevel(levelIndex);
     hideAllOverlays();
     setStatus("playing", "INFILTRATING", "status-active");
+    const lvl = getCurrentLevel();
+    showToast(`${lvl.name} — ${lvl.description || lvl.mission.label}`, "boost", 2.3);
     playStartSound();
     startBackgroundMusic();
   }
@@ -2774,6 +3206,8 @@
     selectedLevelIndex = currentLevelIndex;
     hideAllOverlays();
     setStatus("playing", "INFILTRATING", "status-active");
+    const lvl = getCurrentLevel();
+    showToast(`${lvl.name} — ${lvl.description || lvl.mission.label}`, "boost", 2.3);
     startBackgroundMusic();
   }
 
