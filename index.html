@@ -5,14 +5,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>2D Guard Pattern Game</title>
-  <link rel="stylesheet" href="style.css?v=16" />
+  <link rel="stylesheet" href="style.css?v=17" />
 </head>
 
 <body>
   <main class="game-shell">
     <header class="hud-header" aria-label="Game Controls">
       <div class="hud-left">
-        <span class="badge">PHASE 16</span>
+        <span class="badge">PHASE 17</span>
         <div class="title-group">
           <h1 class="game-title">2D Guard Pattern Game</h1>
           <span id="sector-label" class="sector-label">Sector 1: Training Area</span>
@@ -26,6 +26,9 @@
         </button>
         <button id="sound-btn" class="btn btn-secondary btn-sound" type="button" aria-pressed="true" title="Toggle Sound (M)">
           🔊 Sound: ON
+        </button>
+        <button id="hud-help-btn" class="btn btn-secondary" type="button" title="Game Help &amp; Controls (H)">
+          ❓ Help
         </button>
         <button id="restart-btn" class="btn btn-secondary hidden" type="button" title="Restart Game (R)">
           ↻ Restart
@@ -150,17 +153,18 @@
               <button id="levels-btn" class="btn btn-secondary btn-block" type="button">Level Selection</button>
             </div>
             <div class="menu-actions-row">
+              <button id="tutorial-btn" class="btn btn-secondary btn-block" type="button">📘 Tutorial</button>
               <button id="daily-rewards-btn" class="btn btn-secondary btn-block" type="button">🎁 Daily Rewards</button>
+            </div>
+            <div class="menu-actions-row">
               <button id="shop-btn" class="btn btn-secondary btn-block" type="button">🛒 Game Shop</button>
-            </div>
-            <div class="menu-actions-row">
               <button id="leaderboard-btn" class="btn btn-secondary btn-block" type="button">📊 Leaderboard</button>
-              <button id="achievements-btn" class="btn btn-secondary btn-block" type="button">🏆 Achievements</button>
             </div>
             <div class="menu-actions-row">
+              <button id="achievements-btn" class="btn btn-secondary btn-block" type="button">🏆 Achievements</button>
               <button id="settings-btn" class="btn btn-secondary btn-block" type="button">Settings</button>
-              <button id="instructions-btn" class="btn btn-secondary btn-block" type="button">Instructions</button>
             </div>
+            <button id="instructions-btn" class="btn btn-secondary btn-block" type="button">❓ Help &amp; Guide</button>
           </div>
         </div>
       </div>
@@ -289,6 +293,50 @@
         </div>
       </div>
 
+      <!-- Interactive Tutorial Overlay -->
+      <div id="tutorial-overlay" class="overlay hidden">
+        <div class="overlay-card wide-card tutorial-card-shell">
+          <div class="tutorial-top-bar">
+            <span id="tutorial-kicker" class="overlay-kicker">INTERACTIVE TUTORIAL</span>
+            <span id="tutorial-step-count" class="tutorial-step-count">Step 1 / 8</span>
+          </div>
+
+          <div class="tutorial-progress-track" aria-hidden="true">
+            <span id="tutorial-progress-fill" class="tutorial-progress-fill"></span>
+          </div>
+
+          <h2 id="tutorial-title">Welcome, Operative</h2>
+
+          <div class="tutorial-stage-box">
+            <canvas id="tutorial-preview-canvas" width="340" height="118" aria-label="Interactive Tutorial Preview"></canvas>
+            <div id="tutorial-keys-demo" class="tutorial-keys-demo hidden" aria-label="Try movement controls">
+              <div class="tutorial-key-row">
+                <button class="tutorial-pad-btn" data-dir="up" type="button">▲ / W</button>
+              </div>
+              <div class="tutorial-key-row">
+                <button class="tutorial-pad-btn" data-dir="left" type="button">◀ / A</button>
+                <button class="tutorial-pad-btn" data-dir="down" type="button">▼ / S</button>
+                <button class="tutorial-pad-btn" data-dir="right" type="button">▶ / D</button>
+              </div>
+            </div>
+          </div>
+
+          <p id="tutorial-body" class="overlay-desc tutorial-body"></p>
+          <div id="tutorial-tip" class="tutorial-tip"></div>
+
+          <div id="tutorial-dots" class="tutorial-dots" aria-label="Tutorial Steps"></div>
+
+          <div class="tutorial-actions">
+            <button id="tutorial-skip-btn" class="btn btn-secondary" type="button">Skip Tutorial</button>
+            <div class="tutorial-nav-group">
+              <button id="tutorial-prev-btn" class="btn btn-secondary" type="button">← Previous</button>
+              <button id="tutorial-next-btn" class="btn btn-primary" type="button">Next →</button>
+              <button id="tutorial-finish-btn" class="btn btn-primary hidden" type="button">Finish Tutorial ✓</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- Settings Overlay -->
       <div id="settings-overlay" class="overlay hidden">
         <div class="overlay-card">
@@ -351,23 +399,24 @@
         </div>
       </div>
 
-      <!-- Instructions Overlay -->
+      <!-- Help & Instructions Overlay -->
       <div id="instructions-overlay" class="overlay hidden">
         <div class="overlay-card wide-card">
-          <p class="overlay-kicker">FIELD BRIEFING</p>
-          <h2>How to Play</h2>
+          <p class="overlay-kicker">OPERATIVE HELP CENTER</p>
+          <h2>Help &amp; Game Guide</h2>
 
           <ul class="instructions-list">
-            <li><strong>Move:</strong> Use <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> to steer your operative. Press <kbd>P</kbd> or <kbd>Esc</kbd> to pause.</li>
-            <li><strong>Avoid Guards:</strong> Stay outside yellow vision cones and do not touch guards. Being caught deals <strong>50 damage</strong> (with brief invulnerability); losing all health costs <strong>1 life</strong> out of <strong>3</strong>.</li>
-            <li><strong>Complete a Level:</strong> Finish the sector's <strong>Mission Objective</strong> (coins, key, or security switch) to unlock the green <strong>EXIT</strong> and earn bonus objective points.</li>
-            <li><strong>Collectibles &amp; Boosts:</strong> Grab gold coins (<strong>+25 pts</strong>) and temporary power-ups: <strong>Speed</strong>, <strong>Shield</strong>, and <strong>+50 HP</strong> medkits.</li>
-            <li><strong>Score:</strong> Your score starts at <strong>0</strong>. Each cleared level awards <strong>100</strong> base points plus <strong>5</strong> bonus points per second left, carried across all 6 levels.</li>
-            <li><strong>Timer:</strong> Each level has a countdown limit. Pausing freezes the timer; if it hits <strong>0s</strong>, the mission ends in Game Over.</li>
+            <li><strong>Controls &amp; Movement:</strong> Use <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> to move smoothly in 8 directions. Press <kbd>P</kbd>/<kbd>Esc</kbd> to pause, <kbd>M</kbd> for sound, <kbd>H</kbd> for help, and <kbd>R</kbd> to restart.</li>
+            <li><strong>Guards &amp; Patrol Patterns:</strong> Stay outside yellow vision cones and watch dashed patrol routes — guards loop or sweep corridors and pause briefly at corners. Walls block guard sightlines.</li>
+            <li><strong>Collectibles &amp; Power-Ups:</strong> Collect coins (<strong>+25 pts</strong> &amp; shop currency), keys (<strong>⚿</strong>) to open locked doors, and boosts (<strong>Speed</strong>, <strong>Shield</strong>, <strong>+50 HP</strong>).</li>
+            <li><strong>Missions &amp; Extraction:</strong> Complete each sector's <strong>Mission Objective</strong> (coins, key, or switch) to unlock the green <strong>EXIT</strong> and earn bonus objective points.</li>
+            <li><strong>Health, Lives, Timer &amp; Score:</strong> You start with <strong>100 HP</strong> and <strong>3 lives</strong> (getting caught deals <strong>50 damage</strong>). Pausing freezes the countdown timer. Score carries across all 6 levels (<strong>+100 base</strong> + <strong>5 pts/sec</strong> left).</li>
+            <li><strong>Shop, Daily Rewards &amp; Records:</strong> Claim 7-day login bonuses, unlock skins in the <strong>Game Shop</strong>, earn <strong>Achievements</strong>, and beat your records on the <strong>Leaderboard</strong>.</li>
           </ul>
 
           <div class="overlay-footer">
-            <button id="instructions-back-btn" class="btn btn-primary" type="button">Back to Menu</button>
+            <button id="help-launch-tutorial-btn" class="btn btn-secondary" type="button">📘 Interactive Tutorial</button>
+            <button id="instructions-back-btn" class="btn btn-primary" type="button">Back</button>
           </div>
         </div>
       </div>
@@ -416,7 +465,7 @@
     </footer>
   </main>
 
-  <script src="game.js?v=16"></script>
+  <script src="game.js?v=17"></script>
 </body>
 
 </html>

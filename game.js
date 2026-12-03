@@ -5,6 +5,12 @@
   const ctx = canvas.getContext("2d");
 
   const stageWrapper = document.getElementById("stage-wrapper");
+  const hudHeaderRight = document.querySelector(".hud-right");
+  const hudScoreCard = document.querySelector(".hud-score");
+  const hudTimerCard = document.querySelector(".hud-timer");
+  const hudHealthCard = document.querySelector(".hud-health");
+  const hudLivesCard = document.querySelector(".hud-lives");
+  const hudLootCard = document.querySelector(".hud-loot");
   const gameToast = document.getElementById("game-toast");
   const objectiveBar = document.getElementById("objective-bar");
   const objectiveText = document.getElementById("objective-text");
@@ -15,6 +21,7 @@
   const leaderboardOverlay = document.getElementById("leaderboard-overlay");
   const shopOverlay = document.getElementById("shop-overlay");
   const dailyRewardsOverlay = document.getElementById("daily-rewards-overlay");
+  const tutorialOverlay = document.getElementById("tutorial-overlay");
   const achievementsOverlay = document.getElementById("achievements-overlay");
   const settingsOverlay = document.getElementById("settings-overlay");
   const instructionsOverlay = document.getElementById("instructions-overlay");
@@ -36,6 +43,15 @@
   const dailyCountdownTextEl = document.getElementById("daily-countdown-text");
   const dailyStatusMsg = document.getElementById("daily-status-msg");
   const dailyGrid = document.getElementById("daily-grid");
+  const tutorialStepCountEl = document.getElementById("tutorial-step-count");
+  const tutorialProgressFill = document.getElementById("tutorial-progress-fill");
+  const tutorialTitleEl = document.getElementById("tutorial-title");
+  const tutorialPreviewCanvas = document.getElementById("tutorial-preview-canvas");
+  const tutorialPreviewCtx = tutorialPreviewCanvas.getContext("2d");
+  const tutorialKeysDemo = document.getElementById("tutorial-keys-demo");
+  const tutorialBodyEl = document.getElementById("tutorial-body");
+  const tutorialTipEl = document.getElementById("tutorial-tip");
+  const tutorialDotsEl = document.getElementById("tutorial-dots");
   const achievementsSummaryEl = document.getElementById("achievements-summary");
   const achievementsGrid = document.getElementById("achievements-grid");
   const achievementBanner = document.getElementById("achievement-banner");
@@ -66,13 +82,19 @@
   const continueBtn = document.getElementById("continue-btn");
   const playBtn = document.getElementById("play-btn");
   const levelsBtn = document.getElementById("levels-btn");
+  const tutorialBtn = document.getElementById("tutorial-btn");
   const dailyRewardsBtn = document.getElementById("daily-rewards-btn");
   const shopBtn = document.getElementById("shop-btn");
   const leaderboardBtn = document.getElementById("leaderboard-btn");
   const achievementsBtn = document.getElementById("achievements-btn");
   const settingsBtn = document.getElementById("settings-btn");
   const instructionsBtn = document.getElementById("instructions-btn");
+  const helpLaunchTutorialBtn = document.getElementById("help-launch-tutorial-btn");
   const levelsBackBtn = document.getElementById("levels-back-btn");
+  const tutorialSkipBtn = document.getElementById("tutorial-skip-btn");
+  const tutorialPrevBtn = document.getElementById("tutorial-prev-btn");
+  const tutorialNextBtn = document.getElementById("tutorial-next-btn");
+  const tutorialFinishBtn = document.getElementById("tutorial-finish-btn");
   const claimDailyBtn = document.getElementById("claim-daily-btn");
   const dailyBackBtn = document.getElementById("daily-back-btn");
   const shopBackBtn = document.getElementById("shop-back-btn");
@@ -100,6 +122,7 @@
 
   const pauseBtn = document.getElementById("pause-btn");
   const soundBtn = document.getElementById("sound-btn");
+  const hudHelpBtn = document.getElementById("hud-help-btn");
   const restartBtn = document.getElementById("restart-btn");
 
   const resumeBtn = document.getElementById("resume-btn");
@@ -271,6 +294,65 @@
     { day: 5, coins: 12, label: "Agent Stipend", isSpecial: false },
     { day: 6, coins: 15, label: "Tactical Cache", isSpecial: false },
     { day: 7, coins: 30, label: "Day 7 Special Bonus!", isSpecial: true },
+  ];
+
+  const TUTORIAL_STEPS = [
+    {
+      title: "1. Controls & Overview",
+      body: "Infiltrate all 6 security sectors, complete each mission objective, and reach the green EXIT zone before time runs out. Use W A S D or Arrow Keys to move, P / Esc to pause, M to mute sound, H for Help, and R to restart.",
+      tip: "Look above: the top-right bar lets you Pause, toggle Sound, or open Help anytime!",
+      highlight: "controls",
+      mode: "controls",
+    },
+    {
+      title: "2. Moving Your Operative",
+      body: "Move smoothly in 8 directions with W A S D or Arrow Keys. Use arena walls as cover and plan your path from the blue START zone toward the EXIT. Try pressing WASD, Arrow Keys, or the direction buttons here to steer the operative!",
+      tip: "Interactive practice: move the blue operative around the cover wall toward the green marker!",
+      highlight: "none",
+      mode: "move",
+    },
+    {
+      title: "3. Avoiding Guards & Cones",
+      body: "Guards sweep rooms with yellow vision cones. Stay outside their cones and do not touch guards directly. Solid walls block guard sightlines, giving you safe blind spots to wait and sneak past.",
+      tip: "If spotted, you lose 50 HP and flash briefly invulnerable so you can escape to cover!",
+      highlight: "health",
+      mode: "stealth",
+    },
+    {
+      title: "4. Guard Patrol Patterns",
+      body: "Every guard follows a visible dashed patrol line — either a closed loop or a back-and-forth sweep — and pauses briefly at corners with a shrinking ring. Watch one patrol cycle first to find safe timing windows.",
+      tip: "Later sectors add faster guards, tighter corridors, and overlapping vision cones.",
+      highlight: "none",
+      mode: "patrol",
+    },
+    {
+      title: "5. Coins, Keys & Power-Ups",
+      body: "Collect gold Coins (+25 pts + shop currency), grab the yellow Key (⚿) in locked sectors to open the EXIT, and pick up Power-Ups: Speed (⚡ fast sprint), Shield (◈ protects from guards), and Medkit (+50 HP).",
+      tip: "Your Coins, Key status, and active Power-Up timer appear in the HUD bar above!",
+      highlight: "loot",
+      mode: "items",
+    },
+    {
+      title: "6. Mission Objectives & Exit",
+      body: "Every sector has a clear Mission Objective in the HUD strip (such as collecting target coins, flipping a green security switch, or picking up the key). Once complete, the amber LOCKED gate turns into the green EXIT!",
+      tip: "Completing a mission objective immediately grants bonus points before you extract.",
+      highlight: "objective",
+      mode: "mission",
+    },
+    {
+      title: "7. Health, Lives, Timer & Scoring",
+      body: "You begin with 100 HP and 3 Lives. Losing all 100 HP costs 1 Life and respawns you at START; losing all 3 Lives or letting the countdown reach 0s triggers Game Over. Score carries across levels (+100 base + 5 pts per second left).",
+      tip: "Pausing freezes the countdown timer so you can catch your breath or check Help.",
+      highlight: "stats",
+      mode: "stats",
+    },
+    {
+      title: "8. Shop, Rewards & Progress",
+      body: "Your progress, high scores, fastest clear times, coins, achievements, daily login bonuses, and unlocked Game Shop skins are saved automatically in your browser. You can replay this Tutorial anytime from the Main Menu or Help!",
+      tip: "You are ready for infiltration — click Finish Tutorial to return to the Main Menu!",
+      highlight: "none",
+      mode: "ready",
+    },
   ];
 
   // All 6 levels with distinct, learnable patrol patterns and progressive difficulty
@@ -794,6 +876,10 @@
   let toastTimer = 0;
   let achievementBannerTimer = 0;
   let achievementQueue = [];
+  let tutorialStepIndex = 0;
+  let tutorialSimPlayer = { x: 46, y: 59, angle: 0 };
+  let tutorialManualDir = { x: 0, y: 0 };
+  let helpOpenedFromState = "menu";
   let lockedWarnCooldown = 0;
   let animTime = 0;
   let levelCoins = [];
@@ -916,6 +1002,7 @@
       unlockedSkins: ["default"],
       selectedSkin: "default",
       dailyRewards: createDefaultDailyRewards(),
+      tutorialCompleted: false,
       levelRecords: createDefaultLevelRecords(),
       settings: {
         soundEnabled: true,
@@ -1048,6 +1135,7 @@
       unlockedSkins,
       selectedSkin,
       dailyRewards,
+      tutorialCompleted: Boolean(raw.tutorialCompleted),
       levelRecords,
       settings: {
         soundEnabled:
@@ -1159,6 +1247,9 @@
       ? "🎁 Daily Rewards • !"
       : "🎁 Daily Rewards";
     dailyRewardsBtn.classList.toggle("btn-reward-ready", dailyState.canClaim);
+
+    const tutorialDone = Boolean(saveData.tutorialCompleted);
+    tutorialBtn.textContent = tutorialDone ? "📘 Replay Tutorial" : "📘 Tutorial • New";
   }
 
   function getEffectiveVolume() {
@@ -1760,8 +1851,10 @@
   }
 
   function hideAllOverlays() {
+    clearTutorialHighlights();
     mainMenuOverlay.classList.add("hidden");
     levelSelectOverlay.classList.add("hidden");
+    tutorialOverlay.classList.add("hidden");
     dailyRewardsOverlay.classList.add("hidden");
     shopOverlay.classList.add("hidden");
     leaderboardOverlay.classList.add("hidden");
@@ -1770,6 +1863,322 @@
     instructionsOverlay.classList.add("hidden");
     pauseOverlay.classList.add("hidden");
     resultOverlay.classList.add("hidden");
+  }
+
+  function clearTutorialHighlights() {
+    [
+      hudHeaderRight,
+      hudScoreCard,
+      hudTimerCard,
+      hudHealthCard,
+      hudLivesCard,
+      hudLootCard,
+      objectiveBar,
+      powerupCard,
+    ].forEach((el) => {
+      if (el) el.classList.remove("tutorial-highlight");
+    });
+  }
+
+  function applyTutorialHighlight(target) {
+    clearTutorialHighlights();
+    if (target === "controls" && hudHeaderRight) {
+      hudHeaderRight.classList.add("tutorial-highlight");
+    } else if (target === "health") {
+      if (hudHealthCard) hudHealthCard.classList.add("tutorial-highlight");
+      if (hudLivesCard) hudLivesCard.classList.add("tutorial-highlight");
+    } else if (target === "loot") {
+      if (hudLootCard) hudLootCard.classList.add("tutorial-highlight");
+      if (powerupCard) powerupCard.classList.add("tutorial-highlight");
+    } else if (target === "objective" && objectiveBar) {
+      objectiveBar.classList.add("tutorial-highlight");
+    } else if (target === "stats") {
+      if (hudScoreCard) hudScoreCard.classList.add("tutorial-highlight");
+      if (hudTimerCard) hudTimerCard.classList.add("tutorial-highlight");
+      if (hudHealthCard) hudHealthCard.classList.add("tutorial-highlight");
+      if (hudLivesCard) hudLivesCard.classList.add("tutorial-highlight");
+    }
+  }
+
+  function renderTutorialStep() {
+    const step = TUTORIAL_STEPS[tutorialStepIndex] || TUTORIAL_STEPS[0];
+    const total = TUTORIAL_STEPS.length;
+    const isFirst = tutorialStepIndex === 0;
+    const isLast = tutorialStepIndex === total - 1;
+
+    tutorialStepCountEl.textContent = `Step ${tutorialStepIndex + 1} / ${total}`;
+    tutorialProgressFill.style.width = `${Math.round(((tutorialStepIndex + 1) / total) * 100)}%`;
+    tutorialTitleEl.textContent = step.title;
+    tutorialBodyEl.textContent = step.body;
+    tutorialTipEl.textContent = step.tip;
+
+    tutorialKeysDemo.classList.toggle("hidden", step.mode !== "move");
+    if (step.mode === "move") {
+      tutorialSimPlayer = { x: 46, y: 59, angle: 0 };
+    }
+
+    tutorialPrevBtn.disabled = isFirst;
+    tutorialNextBtn.classList.toggle("hidden", isLast);
+    tutorialFinishBtn.classList.toggle("hidden", !isLast);
+    tutorialSkipBtn.classList.toggle("hidden", isLast);
+
+    tutorialDotsEl.innerHTML = "";
+    TUTORIAL_STEPS.forEach((_, idx) => {
+      const dot = document.createElement("button");
+      dot.type = "button";
+      dot.className = `tutorial-dot${idx === tutorialStepIndex ? " is-active" : idx < tutorialStepIndex ? " is-done" : ""}`;
+      dot.setAttribute("aria-label", `Go to step ${idx + 1}`);
+      dot.addEventListener("click", () => {
+        tutorialStepIndex = idx;
+        renderTutorialStep();
+      });
+      tutorialDotsEl.appendChild(dot);
+    });
+
+    applyTutorialHighlight(step.highlight);
+    drawTutorialPreview(0);
+  }
+
+  function openTutorial(startAt = 0) {
+    hasUserInteracted = true;
+    tutorialStepIndex = Math.max(0, Math.min(TUTORIAL_STEPS.length - 1, startAt));
+    openMenuOverlay(tutorialOverlay);
+    renderTutorialStep();
+  }
+
+  function completeTutorial(skipped = false) {
+    hasUserInteracted = true;
+    if (saveData) {
+      saveData.tutorialCompleted = true;
+      saveProgress();
+    }
+    clearTutorialHighlights();
+    updateProgressUI();
+    if (helpOpenedFromState === "paused" && gameState === "paused") {
+      pauseSummary.textContent = `Level ${currentLevelIndex + 1} / ${LEVELS.length} • Score: ${score} • HP: ${health} • Lives: ${lives}`;
+      openMenuOverlay(pauseOverlay);
+    } else {
+      openMenuOverlay(mainMenuOverlay);
+    }
+    if (!skipped) {
+      playObjectiveCompleteSound();
+      showToast("Tutorial complete! Good luck, operative.", "boost", 2.2);
+    }
+  }
+
+  function drawTutorialPreview(dt) {
+    if (!tutorialOverlay || tutorialOverlay.classList.contains("hidden")) return;
+    const pCtx = tutorialPreviewCtx;
+    const w = tutorialPreviewCanvas.width;
+    const h = tutorialPreviewCanvas.height;
+    const step = TUTORIAL_STEPS[tutorialStepIndex] || TUTORIAL_STEPS[0];
+
+    pCtx.clearRect(0, 0, w, h);
+    pCtx.fillStyle = "#0d1624";
+    pCtx.fillRect(0, 0, w, h);
+
+    // Subtle blueprint grid
+    pCtx.strokeStyle = "rgba(56, 189, 248, 0.08)";
+    pCtx.lineWidth = 1;
+    for (let x = 24; x < w; x += 24) {
+      pCtx.beginPath();
+      pCtx.moveTo(x, 0);
+      pCtx.lineTo(x, h);
+      pCtx.stroke();
+    }
+    for (let y = 24; y < h; y += 24) {
+      pCtx.beginPath();
+      pCtx.moveTo(0, y);
+      pCtx.lineTo(w, y);
+      pCtx.stroke();
+    }
+
+    const skin = getActivePlayerSkin();
+    const drawMiniUnit = (ux, uy, r, body, ring, angle = 0) => {
+      pCtx.save();
+      pCtx.translate(ux, uy);
+      pCtx.rotate(angle);
+      pCtx.beginPath();
+      pCtx.arc(0, 0, r, 0, Math.PI * 2);
+      pCtx.fillStyle = body;
+      pCtx.fill();
+      pCtx.lineWidth = 2;
+      pCtx.strokeStyle = ring;
+      pCtx.stroke();
+      pCtx.beginPath();
+      pCtx.arc(r * 0.45, 0, r * 0.28, 0, Math.PI * 2);
+      pCtx.fillStyle = "#f8fafc";
+      pCtx.fill();
+      pCtx.restore();
+    };
+
+    if (step.mode === "move") {
+      // Update interactive mini player using WASD / Arrows or on-screen buttons
+      let mx = tutorialManualDir.x;
+      let my = tutorialManualDir.y;
+      if (keys.has("KeyW") || keys.has("ArrowUp")) my -= 1;
+      if (keys.has("KeyS") || keys.has("ArrowDown")) my += 1;
+      if (keys.has("KeyA") || keys.has("ArrowLeft")) mx -= 1;
+      if (keys.has("KeyD") || keys.has("ArrowRight")) mx += 1;
+
+      if (mx !== 0 || my !== 0) {
+        const len = Math.hypot(mx, my);
+        tutorialSimPlayer.x += (mx / len) * 115 * dt;
+        tutorialSimPlayer.y += (my / len) * 115 * dt;
+        tutorialSimPlayer.angle = Math.atan2(my, mx);
+      }
+      tutorialSimPlayer.x = Math.max(18, Math.min(w - 18, tutorialSimPlayer.x));
+      tutorialSimPlayer.y = Math.max(18, Math.min(h - 18, tutorialSimPlayer.y));
+
+      // Simple wall collision inside mini preview
+      const wall = { x: 150, y: 28, w: 28, h: 62 };
+      if (
+        tutorialSimPlayer.x + 11 > wall.x &&
+        tutorialSimPlayer.x - 11 < wall.x + wall.w &&
+        tutorialSimPlayer.y + 11 > wall.y &&
+        tutorialSimPlayer.y - 11 < wall.y + wall.h
+      ) {
+        if (tutorialSimPlayer.x < wall.x + wall.w / 2) {
+          tutorialSimPlayer.x = wall.x - 11;
+        } else {
+          tutorialSimPlayer.x = wall.x + wall.w + 11;
+        }
+      }
+
+      pCtx.fillStyle = "rgba(34, 197, 94, 0.16)";
+      pCtx.strokeStyle = "#4ade80";
+      pCtx.lineWidth = 2;
+      pCtx.fillRect(w - 64, 24, 46, 70);
+      pCtx.strokeRect(w - 64, 24, 46, 70);
+      pCtx.fillStyle = "#4ade80";
+      pCtx.font = "700 10px Segoe UI, sans-serif";
+      pCtx.textAlign = "center";
+      pCtx.fillText("EXIT", w - 41, 63);
+
+      pCtx.fillStyle = "#1e293b";
+      pCtx.strokeStyle = "#64748b";
+      pCtx.fillRect(wall.x, wall.y, wall.w, wall.h);
+      pCtx.strokeRect(wall.x, wall.y, wall.w, wall.h);
+
+      drawMiniUnit(
+        tutorialSimPlayer.x,
+        tutorialSimPlayer.y,
+        11,
+        skin.bodyColor,
+        skin.ringColor,
+        tutorialSimPlayer.angle
+      );
+      return;
+    }
+
+    if (step.mode === "stealth" || step.mode === "patrol") {
+      const t = animTime;
+      const gx = step.mode === "patrol" ? 95 + (0.5 + 0.5 * Math.sin(t * 1.4)) * 150 : 210;
+      const gy = 59;
+      const gAngle =
+        step.mode === "patrol"
+          ? Math.cos(t * 1.4) >= 0
+            ? 0
+            : Math.PI
+          : Math.PI + Math.sin(t * 1.1) * 0.45;
+
+      if (step.mode === "patrol") {
+        pCtx.save();
+        pCtx.setLineDash([5, 4]);
+        pCtx.strokeStyle = "rgba(148, 163, 184, 0.45)";
+        pCtx.beginPath();
+        pCtx.moveTo(95, 59);
+        pCtx.lineTo(245, 59);
+        pCtx.stroke();
+        pCtx.restore();
+      } else {
+        pCtx.fillStyle = "#1e293b";
+        pCtx.strokeStyle = "#64748b";
+        pCtx.fillRect(118, 22, 24, 74);
+        pCtx.strokeRect(118, 22, 24, 74);
+        drawMiniUnit(72, 59, 10, skin.bodyColor, skin.ringColor, 0);
+      }
+
+      pCtx.save();
+      pCtx.beginPath();
+      pCtx.moveTo(gx, gy);
+      pCtx.arc(gx, gy, 88, gAngle - 0.42, gAngle + 0.42);
+      pCtx.closePath();
+      pCtx.fillStyle = "rgba(250, 204, 21, 0.22)";
+      pCtx.fill();
+      pCtx.strokeStyle = "rgba(250, 204, 21, 0.65)";
+      pCtx.stroke();
+      pCtx.restore();
+
+      drawMiniUnit(gx, gy, 12, "#d97706", "#fde68a", gAngle);
+      return;
+    }
+
+    if (step.mode === "items") {
+      const pulse = 1 + Math.sin(animTime * 4) * 0.08;
+      // Coin
+      pCtx.save();
+      pCtx.translate(65, 59);
+      pCtx.scale(pulse, pulse);
+      pCtx.beginPath();
+      pCtx.arc(0, 0, 11, 0, Math.PI * 2);
+      pCtx.fillStyle = "#facc15";
+      pCtx.fill();
+      pCtx.fillStyle = "#78350f";
+      pCtx.font = "700 10px Segoe UI, sans-serif";
+      pCtx.textAlign = "center";
+      pCtx.fillText("$", 0, 3.5);
+      pCtx.restore();
+
+      // Key
+      pCtx.fillStyle = "#fde047";
+      pCtx.beginPath();
+      pCtx.arc(140, 59, 7, 0, Math.PI * 2);
+      pCtx.fill();
+      pCtx.fillRect(146, 57, 13, 4);
+      pCtx.fillRect(154, 61, 3, 4);
+
+      // Power-ups
+      const orbs = [
+        { x: 215, color: "#38bdf8", label: "⚡" },
+        { x: 255, color: "#a78bfa", label: "◈" },
+        { x: 295, color: "#4ade80", label: "+" },
+      ];
+      orbs.forEach((orb) => {
+        pCtx.beginPath();
+        pCtx.arc(orb.x, 59, 12, 0, Math.PI * 2);
+        pCtx.fillStyle = "rgba(255,255,255,0.08)";
+        pCtx.fill();
+        pCtx.strokeStyle = orb.color;
+        pCtx.lineWidth = 2;
+        pCtx.stroke();
+        pCtx.fillStyle = orb.color;
+        pCtx.font = "700 12px Segoe UI, sans-serif";
+        pCtx.textAlign = "center";
+        pCtx.fillText(orb.label, orb.x, 63);
+      });
+      return;
+    }
+
+    // Controls / Mission / Stats / Ready visual summary
+    pCtx.fillStyle = "rgba(56, 189, 248, 0.14)";
+    pCtx.strokeStyle = "rgba(56, 189, 248, 0.6)";
+    pCtx.strokeRect(24, 24, 60, 70);
+    pCtx.fillRect(24, 24, 60, 70);
+    pCtx.fillStyle = "#7dd3fc";
+    pCtx.font = "700 10px Segoe UI, sans-serif";
+    pCtx.textAlign = "center";
+    pCtx.fillText("START", 54, 63);
+
+    pCtx.fillStyle = "rgba(34, 197, 94, 0.16)";
+    pCtx.strokeStyle = "#4ade80";
+    pCtx.strokeRect(w - 84, 24, 60, 70);
+    pCtx.fillRect(w - 84, 24, 60, 70);
+    pCtx.fillStyle = "#4ade80";
+    pCtx.fillText("EXIT", w - 54, 63);
+
+    const progX = 54 + ((animTime * 48) % (w - 138));
+    drawMiniUnit(progX, 59, 11, skin.bodyColor, skin.ringColor, 0);
   }
 
   function getCalendarDayKey(date = new Date()) {
@@ -2299,6 +2708,7 @@
       unlockedSkins: ["default"],
       selectedSkin: "default",
       dailyRewards: createDefaultDailyRewards(),
+      tutorialCompleted: false,
       levelRecords: createDefaultLevelRecords(),
       settings: {
         soundEnabled,
@@ -2946,6 +3356,7 @@
     updateVisualEffects(dt);
     updateAchievementBanner(dt);
     updateDailyCountdownUI();
+    drawTutorialPreview(dt);
 
     if (gameState !== "playing") {
       if (
@@ -3841,6 +4252,8 @@
 
     if (event.code === "KeyM" && !event.repeat) {
       toggleSound();
+    } else if (event.code === "KeyH" && !event.repeat) {
+      openHelpOverlay();
     } else if (
       (event.code === "KeyP" || event.code === "Escape") &&
       !event.repeat
@@ -3879,12 +4292,70 @@
     keys.clear();
   });
 
+  function openHelpOverlay() {
+    if (gameState !== "menu" && gameState !== "playing" && gameState !== "paused") {
+      return;
+    }
+    hasUserInteracted = true;
+    if (gameState === "playing") {
+      helpOpenedFromState = "paused";
+      keys.clear();
+      stopBackgroundMusic();
+      hideToast();
+      setStatus("paused", "PAUSED", "status-paused");
+    } else if (gameState === "paused") {
+      helpOpenedFromState = "paused";
+    } else {
+      helpOpenedFromState = "menu";
+    }
+    openMenuOverlay(instructionsOverlay);
+  }
+
   continueBtn.addEventListener("click", continueSavedGame);
   playBtn.addEventListener("click", () => startGameAtLevel(0));
   levelsBtn.addEventListener("click", () => {
     hasUserInteracted = true;
     renderLevelSelectionGrid();
     openMenuOverlay(levelSelectOverlay);
+  });
+  tutorialBtn.addEventListener("click", () => openTutorial(0));
+  tutorialPrevBtn.addEventListener("click", () => {
+    hasUserInteracted = true;
+    if (tutorialStepIndex > 0) {
+      tutorialStepIndex -= 1;
+      playStartSound();
+      renderTutorialStep();
+    }
+  });
+  tutorialNextBtn.addEventListener("click", () => {
+    hasUserInteracted = true;
+    if (tutorialStepIndex < TUTORIAL_STEPS.length - 1) {
+      tutorialStepIndex += 1;
+      playStartSound();
+      renderTutorialStep();
+    }
+  });
+  tutorialSkipBtn.addEventListener("click", () => completeTutorial(true));
+  tutorialFinishBtn.addEventListener("click", () => completeTutorial(false));
+  helpLaunchTutorialBtn.addEventListener("click", () => openTutorial(0));
+
+  tutorialKeysDemo.querySelectorAll(".tutorial-pad-btn").forEach((btn) => {
+    const dir = btn.getAttribute("data-dir");
+    const setDir = (active) => {
+      if (!active) {
+        tutorialManualDir = { x: 0, y: 0 };
+        btn.classList.remove("is-active");
+        return;
+      }
+      btn.classList.add("is-active");
+      if (dir === "up") tutorialManualDir = { x: 0, y: -1 };
+      else if (dir === "down") tutorialManualDir = { x: 0, y: 1 };
+      else if (dir === "left") tutorialManualDir = { x: -1, y: 0 };
+      else if (dir === "right") tutorialManualDir = { x: 1, y: 0 };
+    };
+    btn.addEventListener("pointerdown", () => setDir(true));
+    btn.addEventListener("pointerup", () => setDir(false));
+    btn.addEventListener("pointerleave", () => setDir(false));
   });
   dailyRewardsBtn.addEventListener("click", () => {
     hasUserInteracted = true;
@@ -3916,10 +4387,8 @@
     settingsStatusMsg.classList.add("hidden");
     openMenuOverlay(settingsOverlay);
   });
-  instructionsBtn.addEventListener("click", () => {
-    hasUserInteracted = true;
-    openMenuOverlay(instructionsOverlay);
-  });
+  instructionsBtn.addEventListener("click", openHelpOverlay);
+  hudHelpBtn.addEventListener("click", openHelpOverlay);
 
   levelsBackBtn.addEventListener("click", () => {
     updateProgressUI();
@@ -3949,7 +4418,15 @@
     updateProgressUI();
     openMenuOverlay(mainMenuOverlay);
   });
-  instructionsBackBtn.addEventListener("click", () => openMenuOverlay(mainMenuOverlay));
+  instructionsBackBtn.addEventListener("click", () => {
+    if (helpOpenedFromState === "paused" && gameState === "paused") {
+      pauseSummary.textContent = `Level ${currentLevelIndex + 1} / ${LEVELS.length} • Score: ${score} • HP: ${health} • Lives: ${lives}`;
+      openMenuOverlay(pauseOverlay);
+    } else {
+      updateProgressUI();
+      openMenuOverlay(mainMenuOverlay);
+    }
+  });
 
   settingsSoundBtn.addEventListener("click", toggleSound);
   settingsMusicBtn.addEventListener("click", toggleMusic);
