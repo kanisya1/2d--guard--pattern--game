@@ -12,6 +12,7 @@
   const objectiveReward = document.getElementById("objective-reward");
   const mainMenuOverlay = document.getElementById("main-menu-overlay");
   const levelSelectOverlay = document.getElementById("level-select-overlay");
+  const leaderboardOverlay = document.getElementById("leaderboard-overlay");
   const achievementsOverlay = document.getElementById("achievements-overlay");
   const settingsOverlay = document.getElementById("settings-overlay");
   const instructionsOverlay = document.getElementById("instructions-overlay");
@@ -19,6 +20,11 @@
   const resultOverlay = document.getElementById("result-overlay");
 
   const levelGrid = document.getElementById("level-grid");
+  const lbBestScoreEl = document.getElementById("lb-best-score");
+  const lbFastestTimeEl = document.getElementById("lb-fastest-time");
+  const lbTotalCoinsEl = document.getElementById("lb-total-coins");
+  const lbClearedCountEl = document.getElementById("lb-cleared-count");
+  const leaderboardList = document.getElementById("leaderboard-list");
   const achievementsSummaryEl = document.getElementById("achievements-summary");
   const achievementsGrid = document.getElementById("achievements-grid");
   const achievementBanner = document.getElementById("achievement-banner");
@@ -29,6 +35,7 @@
   const resultKicker = document.getElementById("result-kicker");
   const resultTitle = document.getElementById("result-title");
   const resultDesc = document.getElementById("result-desc");
+  const resultRecordBadge = document.getElementById("result-record-badge");
   const resultScore = document.getElementById("result-score");
 
   const sectorLabel = document.getElementById("sector-label");
@@ -48,10 +55,12 @@
   const continueBtn = document.getElementById("continue-btn");
   const playBtn = document.getElementById("play-btn");
   const levelsBtn = document.getElementById("levels-btn");
+  const leaderboardBtn = document.getElementById("leaderboard-btn");
   const achievementsBtn = document.getElementById("achievements-btn");
   const settingsBtn = document.getElementById("settings-btn");
   const instructionsBtn = document.getElementById("instructions-btn");
   const levelsBackBtn = document.getElementById("levels-back-btn");
+  const leaderboardBackBtn = document.getElementById("leaderboard-back-btn");
   const achievementsBackBtn = document.getElementById("achievements-back-btn");
   const settingsBackBtn = document.getElementById("settings-back-btn");
   const instructionsBackBtn = document.getElementById("instructions-back-btn");
@@ -673,6 +682,8 @@
   let levelCoinsCollected = 0;
   let levelPowerUpsCollected = 0;
   let livesLostInLevel = 0;
+  let bestScoreAtRunStart = 0;
+  let newHighScoreNotifiedInRun = false;
   let toastTimer = 0;
   let achievementBannerTimer = 0;
   let achievementQueue = [];
@@ -773,6 +784,13 @@
     }
   }
 
+  function createDefaultLevelRecords() {
+    return LEVELS.map(() => ({
+      bestScore: 0,
+      bestTime: null,
+    }));
+  }
+
   function createDefaultSaveData() {
     return {
       highestUnlockedLevel: 0,
@@ -781,6 +799,7 @@
       bestScore: 0,
       totalCoins: 0,
       achievements: [],
+      levelRecords: createDefaultLevelRecords(),
       settings: {
         soundEnabled: true,
         musicEnabled: true,
@@ -834,6 +853,23 @@
     }
     const achievements = Array.from(achievementSet);
 
+    const levelRecords = createDefaultLevelRecords();
+    if (Array.isArray(raw.levelRecords)) {
+      for (let i = 0; i < LEVELS.length; i++) {
+        const entry = raw.levelRecords[i];
+        if (!entry || typeof entry !== "object") continue;
+        const recScore = Number(entry.bestScore);
+        const recTime = entry.bestTime === null ? null : Number(entry.bestTime);
+        levelRecords[i] = {
+          bestScore: Number.isFinite(recScore) && recScore >= 0 ? Math.floor(recScore) : 0,
+          bestTime:
+            recTime !== null && Number.isFinite(recTime) && recTime > 0
+              ? Number(recTime.toFixed(1))
+              : null,
+        };
+      }
+    }
+
     const bestScoreRaw = Number(raw.bestScore);
     const bestScore =
       Number.isFinite(bestScoreRaw) && bestScoreRaw >= 0
@@ -857,6 +893,7 @@
       bestScore,
       totalCoins,
       achievements,
+      levelRecords,
       settings: {
         soundEnabled:
           typeof rawSettings.soundEnabled === "boolean"
@@ -1562,11 +1599,119 @@
   function hideAllOverlays() {
     mainMenuOverlay.classList.add("hidden");
     levelSelectOverlay.classList.add("hidden");
+    leaderboardOverlay.classList.add("hidden");
     achievementsOverlay.classList.add("hidden");
     settingsOverlay.classList.add("hidden");
     instructionsOverlay.classList.add("hidden");
     pauseOverlay.classList.add("hidden");
     resultOverlay.classList.add("hidden");
+  }
+
+  function formatRecordTime(seconds) {
+    return typeof seconds === "number" && Number.isFinite(seconds) && seconds > 0
+      ? `${seconds.toFixed(1)}s`
+      : "—";
+  }
+
+  function recordBestOverallScore(notifyLive = true) {
+    if (!saveData || score <= saveData.bestScore) return false;
+    saveData.bestScore = score;
+    if (
+      notifyLive &&
+      bestScoreAtRunStart > 0 &&
+      !newHighScoreNotifiedInRun &&
+      score > bestScoreAtRunStart
+    ) {
+      newHighScoreNotifiedInRun = true;
+      showToast(`★ New High Score: ${score}!`, "key", 2.6);
+    }
+    return true;
+  }
+
+  function recordLevelClear(levelIndex, levelScore, clearTime) {
+    if (!saveData) return { isNewLevelScore: false, isNewFastestTime: false };
+    if (!Array.isArray(saveData.levelRecords) || saveData.levelRecords.length !== LEVELS.length) {
+      saveData.levelRecords = createDefaultLevelRecords();
+    }
+    const rec = saveData.levelRecords[levelIndex];
+    let isNewLevelScore = false;
+    let isNewFastestTime = false;
+
+    if (levelScore > rec.bestScore) {
+      rec.bestScore = levelScore;
+      isNewLevelScore = true;
+    }
+    if (rec.bestTime === null || clearTime < rec.bestTime) {
+      rec.bestTime = clearTime;
+      isNewFastestTime = true;
+    }
+
+    return { isNewLevelScore, isNewFastestTime };
+  }
+
+  function updateResultRecordBadge(badges) {
+    if (badges && badges.length > 0) {
+      resultRecordBadge.textContent = badges.join(" • ");
+      resultRecordBadge.classList.remove("hidden");
+    } else {
+      resultRecordBadge.textContent = "";
+      resultRecordBadge.classList.add("hidden");
+    }
+  }
+
+  function renderLeaderboard() {
+    if (!saveData || !leaderboardList) return;
+
+    const records = Array.isArray(saveData.levelRecords)
+      ? saveData.levelRecords
+      : createDefaultLevelRecords();
+
+    let fastestOverallTime = null;
+    let fastestOverallLevel = -1;
+    for (let i = 0; i < records.length; i++) {
+      const t = records[i] ? records[i].bestTime : null;
+      if (t !== null && (fastestOverallTime === null || t < fastestOverallTime)) {
+        fastestOverallTime = t;
+        fastestOverallLevel = i;
+      }
+    }
+
+    lbBestScoreEl.textContent = String(saveData.bestScore);
+    lbTotalCoinsEl.textContent = String(saveData.totalCoins);
+    lbClearedCountEl.textContent = `${saveData.completedLevels.length} / ${LEVELS.length}`;
+    lbFastestTimeEl.textContent =
+      fastestOverallTime !== null
+        ? `${formatRecordTime(fastestOverallTime)} (L${fastestOverallLevel + 1})`
+        : "—";
+
+    leaderboardList.innerHTML = `
+      <div class="leaderboard-row is-header">
+        <span>Level &amp; Sector</span>
+        <span class="leaderboard-metric">Best Score</span>
+        <span class="leaderboard-metric">Fastest Time</span>
+      </div>
+    `;
+
+    LEVELS.forEach((lvl, idx) => {
+      const rec = records[idx] || { bestScore: 0, bestTime: null };
+      const hasRecord = rec.bestScore > 0 || rec.bestTime !== null;
+      const row = document.createElement("div");
+      row.className = `leaderboard-row${hasRecord ? " is-recorded" : ""}`;
+      const shortName = lvl.name.replace(/^Sector \d+:\s*/, "");
+      row.innerHTML = `
+        <div class="leaderboard-level">
+          <i class="leaderboard-theme" style="background:${lvl.theme ? lvl.theme.accent : "#38bdf8"}"></i>
+          <span class="leaderboard-level-name">Level ${idx + 1}: ${shortName}</span>
+        </div>
+        <span class="leaderboard-metric${rec.bestScore > 0 ? " is-score" : " metric-empty"}">${
+          rec.bestScore > 0 ? `${rec.bestScore} pts` : "—"
+        }</span>
+        <span class="leaderboard-metric${rec.bestTime !== null ? " is-time" : " metric-empty"}">${formatRecordTime(
+          rec.bestTime
+        )}</span>
+      `;
+      leaderboardList.appendChild(row);
+    });
   }
 
   function updateHudButtons() {
@@ -1653,6 +1798,8 @@
     hasUserInteracted = true;
     clearScheduledAdvance();
     keys.clear();
+    bestScoreAtRunStart = saveData ? saveData.bestScore : 0;
+    newHighScoreNotifiedInRun = false;
     score = 0;
     coinsCollected = 0;
     lives = STARTING_LIVES;
@@ -1680,6 +1827,8 @@
 
   function resetSavedProgress() {
     hasUserInteracted = true;
+    bestScoreAtRunStart = 0;
+    newHighScoreNotifiedInRun = false;
     saveData = {
       highestUnlockedLevel: 0,
       completedLevels: [],
@@ -1687,6 +1836,7 @@
       bestScore: 0,
       totalCoins: 0,
       achievements: [],
+      levelRecords: createDefaultLevelRecords(),
       settings: {
         soundEnabled,
         musicEnabled,
@@ -1699,8 +1849,9 @@
     loadLevel(0);
     updateProgressUI();
     renderAchievementsGrid();
+    renderLeaderboard();
     resetConfirmBox.classList.add("hidden");
-    settingsStatusMsg.textContent = "Saved progress and trophies have been reset.";
+    settingsStatusMsg.textContent = "Saved progress, high scores, and trophies have been reset.";
     settingsStatusMsg.classList.remove("hidden");
   }
 
@@ -1769,12 +1920,11 @@
       ? `Time ran out on Level ${currentLevelIndex + 1} before reaching the extraction zone.`
       : `You lost all ${STARTING_LIVES} lives on Level ${currentLevelIndex + 1}. Study guard patterns and use cover.`;
 
-    if (score > saveData.bestScore) {
-      saveData.bestScore = score;
-    }
+    const beatBestAtEnd = recordBestOverallScore(false) || (score > bestScoreAtRunStart && score > 0);
     saveProgress();
     updateProgressUI();
 
+    updateResultRecordBadge(beatBestAtEnd && score > 0 ? ["★ NEW HIGH SCORE!"] : []);
     resultScore.textContent = `Final Score: ${score} • Best Score: ${saveData.bestScore}`;
     resultScore.classList.remove("hidden");
     resultRestartBtn.textContent = "Retry";
@@ -1859,9 +2009,27 @@
       saveData.highestUnlockedLevel,
       nextUnlocked
     );
-    saveData.bestScore = Math.max(saveData.bestScore, score);
+
+    const levelScore = Math.max(0, score - levelStartScore);
+    const clearTime = Math.max(0.1, Number((level.timeLimit - timeRemaining).toFixed(1)));
+    const beatOverallRecord =
+      recordBestOverallScore(false) || (score > bestScoreAtRunStart && score > 0);
+    const levelRecResult = recordLevelClear(currentLevelIndex, levelScore, clearTime);
+
     saveProgress();
     updateProgressUI();
+
+    const recordBadges = [];
+    if (beatOverallRecord) {
+      recordBadges.push("★ NEW HIGH SCORE!");
+    }
+    if (levelRecResult.isNewLevelScore) {
+      recordBadges.push("★ NEW LEVEL BEST!");
+    }
+    if (levelRecResult.isNewFastestTime) {
+      recordBadges.push(`⚡ FASTEST CLEAR (${formatRecordTime(clearTime)})`);
+    }
+    updateResultRecordBadge(recordBadges);
 
     unlockAchievement("first_level");
     if (livesLostInLevel === 0) {
@@ -1894,7 +2062,7 @@
       resultKicker.textContent = `ALL ${LEVELS.length} LEVELS CLEARED`;
       resultKicker.className = "overlay-kicker success";
       resultTitle.textContent = "Congratulations!";
-      resultDesc.textContent = `You completed all ${LEVELS.length} stealth missions! (+${BASE_LEVEL_POINTS + timeBonus} clear + ${totalMissionReward} objective)`;
+      resultDesc.textContent = `You completed all ${LEVELS.length} stealth missions in ${formatRecordTime(clearTime)}! (+${BASE_LEVEL_POINTS + timeBonus} clear + ${totalMissionReward} objective)`;
       resultScore.textContent = `Final Score: ${score} • Best Score: ${saveData.bestScore}`;
       resultScore.classList.remove("hidden");
       resultRestartBtn.textContent = "Play Again";
@@ -1910,8 +2078,8 @@
     resultKicker.textContent = `LEVEL ${currentLevelIndex + 1} OF ${LEVELS.length}`;
     resultKicker.className = "overlay-kicker success";
     resultTitle.textContent = "Level Completed!";
-    resultDesc.textContent = `Earned +${BASE_LEVEL_POINTS} base + ${timeBonus} time bonus${rewardNote}. Proceeding to Level ${currentLevelIndex + 2}...`;
-    resultScore.textContent = `Total Score: ${score}`;
+    resultDesc.textContent = `Cleared in ${formatRecordTime(clearTime)} (+${BASE_LEVEL_POINTS} base + ${timeBonus} time bonus${rewardNote}). Proceeding to Level ${currentLevelIndex + 2}...`;
+    resultScore.textContent = `Level Score: ${levelScore} • Total Score: ${score}`;
     resultScore.classList.remove("hidden");
     resultRestartBtn.classList.add("hidden");
     resultMenuBtn.classList.add("hidden");
@@ -2182,9 +2350,7 @@
     if (!missionRewardClaimed && level.mission && level.mission.reward > 0) {
       missionRewardClaimed = true;
       score += level.mission.reward;
-      if (score > saveData.bestScore) {
-        saveData.bestScore = score;
-      }
+      recordBestOverallScore(true);
       playObjectiveCompleteSound();
       spawnBurst(player.x, player.y, "#4ade80", 12, 36);
       spawnBurst(
@@ -2216,9 +2382,7 @@
         levelCoinsCollected += 1;
         score += COIN_POINTS;
         saveData.totalCoins += 1;
-        if (score > saveData.bestScore) {
-          saveData.bestScore = score;
-        }
+        recordBestOverallScore(true);
         progressChanged = true;
         playCoinSound();
         spawnBurst(coin.x, coin.y, "#facc15", 7, 22);
@@ -2290,9 +2454,7 @@
             showToast(`Restored +${healed} HP!`, "boost", 1.8);
           } else {
             score += HEALTH_PACK_BONUS_POINTS;
-            if (score > saveData.bestScore) {
-              saveData.bestScore = score;
-            }
+            recordBestOverallScore(true);
             progressChanged = true;
             addFloatingNotice(`+${HEALTH_PACK_BONUS_POINTS} PTS`, pu.x, pu.y - 10, "#4ade80");
             showToast(`Full HP bonus (+${HEALTH_PACK_BONUS_POINTS} pts)!`, "boost", 1.8);
@@ -3193,6 +3355,11 @@
     renderLevelSelectionGrid();
     openMenuOverlay(levelSelectOverlay);
   });
+  leaderboardBtn.addEventListener("click", () => {
+    hasUserInteracted = true;
+    renderLeaderboard();
+    openMenuOverlay(leaderboardOverlay);
+  });
   achievementsBtn.addEventListener("click", () => {
     hasUserInteracted = true;
     renderAchievementsGrid();
@@ -3211,6 +3378,10 @@
   });
 
   levelsBackBtn.addEventListener("click", () => {
+    updateProgressUI();
+    openMenuOverlay(mainMenuOverlay);
+  });
+  leaderboardBackBtn.addEventListener("click", () => {
     updateProgressUI();
     openMenuOverlay(mainMenuOverlay);
   });
