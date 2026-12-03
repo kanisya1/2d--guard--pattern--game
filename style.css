@@ -1,14 +1,17 @@
 :root {
-  --bg-page: #0b1118;
-  --bg-panel: #121b26;
-  --bg-card: rgba(15, 23, 34, 0.94);
-  --border: #243447;
-  --text-main: #e6edf5;
-  --text-muted: #93a4b8;
-  --accent-cyan: #38bdf8;
+  --bg-page: #12100f;
+  --bg-panel: #1c1917;
+  --bg-card: rgba(25, 21, 18, 0.96);
+  --border: #4a3f35;
+  --text-main: #f4ede1;
+  --text-muted: #b8a998;
+  --accent-cyan: #eab308;
   --accent-green: #22c55e;
-  --accent-amber: #f59e0b;
+  --accent-amber: #f97316;
   --accent-red: #ef4444;
+  --castle-stone: #2b2724;
+  --castle-wood: #3b2818;
+  --castle-gold: #facc15;
 }
 
 * {
@@ -24,18 +27,18 @@ body {
   justify-content: center;
   padding: 16px;
   font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
-  background: radial-gradient(circle at top, #162231 0%, var(--bg-page) 70%);
+  background: radial-gradient(circle at top, #2c2218 0%, #171412 52%, var(--bg-page) 100%);
   color: var(--text-main);
 }
 
 .game-shell {
   width: 100%;
   max-width: 840px;
-  background: var(--bg-panel);
-  border: 1px solid var(--border);
+  background: linear-gradient(180deg, #211d1a 0%, var(--bg-panel) 100%);
+  border: 2px solid var(--border);
   border-radius: 14px;
   padding: 16px;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(250, 204, 21, 0.14);
 }
 
 .hud-header {
@@ -701,12 +704,30 @@ body {
   padding: 9px 14px;
 }
 
+.level-mode-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.level-tab-btn {
+  padding: 7px 12px;
+  font-size: 0.8rem;
+}
+
+.level-tab-btn.is-active {
+  background: rgba(234, 179, 8, 0.2);
+  border-color: rgba(250, 204, 21, 0.72);
+  color: #fde047;
+}
+
 .level-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
   margin-bottom: 14px;
-  max-height: 295px;
+  max-height: 270px;
   overflow-y: auto;
   padding-right: 4px;
 }
@@ -719,7 +740,7 @@ body {
   padding: 10px 12px;
   text-align: left;
   cursor: pointer;
-  background: rgba(255, 255, 255, 0.03);
+  background: linear-gradient(180deg, rgba(59, 40, 24, 0.35), rgba(30, 26, 23, 0.65));
   border: 1px solid var(--border);
   border-radius: 9px;
   color: var(--text-main);
@@ -727,30 +748,45 @@ body {
   transition: border-color 0.15s ease, background 0.15s ease, transform 0.1s ease;
 }
 
+.level-card.is-boss-card {
+  border-color: rgba(239, 68, 68, 0.5);
+  background: linear-gradient(135deg, rgba(127, 29, 29, 0.32), rgba(40, 26, 18, 0.78));
+}
+
 .level-card:hover:not(:disabled) {
   border-color: var(--accent-cyan);
-  background: rgba(56, 189, 248, 0.08);
+  background: rgba(234, 179, 8, 0.12);
   transform: translateY(-1px);
+}
+
+.level-card.is-boss-card:hover:not(:disabled) {
+  border-color: #fb7185;
+  background: rgba(225, 29, 72, 0.18);
 }
 
 .level-card.is-locked {
   cursor: not-allowed;
   opacity: 0.56;
-  background: rgba(15, 23, 42, 0.55);
+  background: rgba(20, 18, 16, 0.65);
 }
 
 .level-card.is-current {
-  border-color: rgba(56, 189, 248, 0.65);
-  background: rgba(56, 189, 248, 0.12);
+  border-color: rgba(250, 204, 21, 0.72);
+  background: rgba(234, 179, 8, 0.14);
 }
 
 .level-card.is-completed {
-  border-color: rgba(34, 197, 94, 0.48);
+  border-color: rgba(34, 197, 94, 0.55);
 }
 
 .level-card-tag.tag-done {
   background: rgba(34, 197, 94, 0.18);
   color: var(--accent-green);
+}
+
+.level-card-tag.tag-boss {
+  background: rgba(239, 68, 68, 0.22);
+  color: #fda4af;
 }
 
 .level-card-tag.tag-locked {
@@ -1644,16 +1680,22 @@ kbd {
 }
 
 .btn-primary {
-  background: var(--accent-cyan);
-  color: #07131e;
+  background: linear-gradient(180deg, #facc15 0%, #ca8a04 100%);
+  color: #1a1207;
+  border: 1px solid #fde047;
 }
 
 .btn-secondary {
-  background: #1d2a3a;
+  background: linear-gradient(180deg, #33271e 0%, #241c16 100%);
   color: var(--text-main);
-  border: 1px solid #32465e;
+  border: 1px solid #5c4938;
   padding: 7px 14px;
   font-size: 0.85rem;
+}
+
+.btn-boss-menu {
+  border-color: rgba(248, 113, 113, 0.6);
+  color: #fecaca;
 }
 
 .btn-danger-outline {
