@@ -1134,6 +1134,132 @@ body {
   opacity: 1;
 }
 
+.btn-reward-ready {
+  border-color: rgba(250, 204, 21, 0.65);
+  color: #fde047;
+}
+
+.daily-summary-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 9px 12px;
+  margin-bottom: 10px;
+  border-radius: 9px;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  background: rgba(56, 189, 248, 0.07);
+}
+
+.daily-countdown-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.daily-streak-tag {
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.16);
+  color: var(--accent-cyan);
+}
+
+.daily-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+  text-align: left;
+}
+
+.daily-day-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 9px 10px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.daily-day-card.is-day-7 {
+  grid-column: span 2;
+  border-color: rgba(250, 204, 21, 0.42);
+  background: linear-gradient(135deg, rgba(250, 204, 21, 0.1), rgba(56, 189, 248, 0.06));
+}
+
+.daily-day-card.is-claimed {
+  border-color: rgba(34, 197, 94, 0.55);
+  background: rgba(34, 197, 94, 0.08);
+}
+
+.daily-day-card.is-ready {
+  border-color: rgba(250, 204, 21, 0.85);
+  background: rgba(250, 204, 21, 0.14);
+  box-shadow: 0 0 0 1px rgba(250, 204, 21, 0.25);
+}
+
+.daily-day-card.is-locked {
+  opacity: 0.72;
+}
+
+.daily-day-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--accent-cyan);
+}
+
+.daily-day-card.is-day-7 .daily-day-head {
+  color: #fde047;
+}
+
+.daily-day-badge {
+  font-size: 0.62rem;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+  text-transform: uppercase;
+  background: rgba(148, 163, 184, 0.15);
+  color: var(--text-muted);
+}
+
+.daily-day-card.is-claimed .daily-day-badge {
+  background: rgba(34, 197, 94, 0.2);
+  color: var(--accent-green);
+}
+
+.daily-day-card.is-ready .daily-day-badge {
+  background: rgba(250, 204, 21, 0.22);
+  color: #fde047;
+}
+
+.daily-day-reward {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: #fde047;
+}
+
+.daily-day-label {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+
 .settings-list {
   display: flex;
   flex-direction: column;
@@ -1514,6 +1640,15 @@ kbd {
   .shop-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
+  }
+
+  .daily-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+
+  .daily-day-card.is-day-7 {
+    grid-column: span 2;
   }
 
   .achievement-banner {

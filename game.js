@@ -14,6 +14,7 @@
   const levelSelectOverlay = document.getElementById("level-select-overlay");
   const leaderboardOverlay = document.getElementById("leaderboard-overlay");
   const shopOverlay = document.getElementById("shop-overlay");
+  const dailyRewardsOverlay = document.getElementById("daily-rewards-overlay");
   const achievementsOverlay = document.getElementById("achievements-overlay");
   const settingsOverlay = document.getElementById("settings-overlay");
   const instructionsOverlay = document.getElementById("instructions-overlay");
@@ -30,6 +31,11 @@
   const shopEquippedNameEl = document.getElementById("shop-equipped-name");
   const shopStatusMsg = document.getElementById("shop-status-msg");
   const shopGrid = document.getElementById("shop-grid");
+  const dailyCoinBalanceEl = document.getElementById("daily-coin-balance");
+  const dailyStreakLabelEl = document.getElementById("daily-streak-label");
+  const dailyCountdownTextEl = document.getElementById("daily-countdown-text");
+  const dailyStatusMsg = document.getElementById("daily-status-msg");
+  const dailyGrid = document.getElementById("daily-grid");
   const achievementsSummaryEl = document.getElementById("achievements-summary");
   const achievementsGrid = document.getElementById("achievements-grid");
   const achievementBanner = document.getElementById("achievement-banner");
@@ -60,12 +66,15 @@
   const continueBtn = document.getElementById("continue-btn");
   const playBtn = document.getElementById("play-btn");
   const levelsBtn = document.getElementById("levels-btn");
+  const dailyRewardsBtn = document.getElementById("daily-rewards-btn");
   const shopBtn = document.getElementById("shop-btn");
   const leaderboardBtn = document.getElementById("leaderboard-btn");
   const achievementsBtn = document.getElementById("achievements-btn");
   const settingsBtn = document.getElementById("settings-btn");
   const instructionsBtn = document.getElementById("instructions-btn");
   const levelsBackBtn = document.getElementById("levels-back-btn");
+  const claimDailyBtn = document.getElementById("claim-daily-btn");
+  const dailyBackBtn = document.getElementById("daily-back-btn");
   const shopBackBtn = document.getElementById("shop-back-btn");
   const leaderboardBackBtn = document.getElementById("leaderboard-back-btn");
   const achievementsBackBtn = document.getElementById("achievements-back-btn");
@@ -252,6 +261,16 @@
       emblem: "♛",
       desc: "Master operative matte black & gold trim.",
     },
+  ];
+
+  const DAILY_REWARDS = [
+    { day: 1, coins: 3, label: "Starter Ration", isSpecial: false },
+    { day: 2, coins: 5, label: "Field Bonus", isSpecial: false },
+    { day: 3, coins: 7, label: "Supply Drop", isSpecial: false },
+    { day: 4, coins: 10, label: "Vault Share", isSpecial: false },
+    { day: 5, coins: 12, label: "Agent Stipend", isSpecial: false },
+    { day: 6, coins: 15, label: "Tactical Cache", isSpecial: false },
+    { day: 7, coins: 30, label: "Day 7 Special Bonus!", isSpecial: true },
   ];
 
   // All 6 levels with distinct, learnable patrol patterns and progressive difficulty
@@ -879,6 +898,13 @@
     }));
   }
 
+  function createDefaultDailyRewards() {
+    return {
+      lastClaimDate: null,
+      claimedDays: [],
+    };
+  }
+
   function createDefaultSaveData() {
     return {
       highestUnlockedLevel: 0,
@@ -889,6 +915,7 @@
       achievements: [],
       unlockedSkins: ["default"],
       selectedSkin: "default",
+      dailyRewards: createDefaultDailyRewards(),
       levelRecords: createDefaultLevelRecords(),
       settings: {
         soundEnabled: true,
@@ -987,6 +1014,26 @@
         ? raw.selectedSkin
         : "default";
 
+    const dailyRewards = createDefaultDailyRewards();
+    if (raw.dailyRewards && typeof raw.dailyRewards === "object") {
+      if (
+        typeof raw.dailyRewards.lastClaimDate === "string" &&
+        /^\d{4}-\d{2}-\d{2}$/.test(raw.dailyRewards.lastClaimDate)
+      ) {
+        dailyRewards.lastClaimDate = raw.dailyRewards.lastClaimDate;
+      }
+      if (Array.isArray(raw.dailyRewards.claimedDays)) {
+        const daySet = new Set();
+        for (const d of raw.dailyRewards.claimedDays) {
+          const dayNum = Number(d);
+          if (Number.isInteger(dayNum) && dayNum >= 1 && dayNum <= DAILY_REWARDS.length) {
+            daySet.add(dayNum);
+          }
+        }
+        dailyRewards.claimedDays = Array.from(daySet).sort((a, b) => a - b);
+      }
+    }
+
     const rawSettings =
       raw.settings && typeof raw.settings === "object" ? raw.settings : {};
     const volRaw = Number(rawSettings.masterVolume);
@@ -1000,6 +1047,7 @@
       achievements,
       unlockedSkins,
       selectedSkin,
+      dailyRewards,
       levelRecords,
       settings: {
         soundEnabled:
@@ -1073,7 +1121,8 @@
       saveData.bestScore > 0 ||
       saveData.totalCoins > 0 ||
       saveData.achievements.length > 0 ||
-      (saveData.unlockedSkins && saveData.unlockedSkins.length > 1)
+      (saveData.unlockedSkins && saveData.unlockedSkins.length > 1) ||
+      Boolean(saveData.dailyRewards && saveData.dailyRewards.lastClaimDate)
     );
   }
 
@@ -1104,6 +1153,12 @@
 
     const earnedAchievements = saveData.achievements ? saveData.achievements.length : 0;
     achievementsBtn.textContent = `🏆 Achievements (${earnedAchievements}/${ACHIEVEMENTS.length})`;
+
+    const dailyState = getDailyRewardState();
+    dailyRewardsBtn.textContent = dailyState.canClaim
+      ? "🎁 Daily Rewards • !"
+      : "🎁 Daily Rewards";
+    dailyRewardsBtn.classList.toggle("btn-reward-ready", dailyState.canClaim);
   }
 
   function getEffectiveVolume() {
@@ -1707,6 +1762,7 @@
   function hideAllOverlays() {
     mainMenuOverlay.classList.add("hidden");
     levelSelectOverlay.classList.add("hidden");
+    dailyRewardsOverlay.classList.add("hidden");
     shopOverlay.classList.add("hidden");
     leaderboardOverlay.classList.add("hidden");
     achievementsOverlay.classList.add("hidden");
@@ -1714,6 +1770,183 @@
     instructionsOverlay.classList.add("hidden");
     pauseOverlay.classList.add("hidden");
     resultOverlay.classList.add("hidden");
+  }
+
+  function getCalendarDayKey(date = new Date()) {
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, "0");
+    const d = String(date.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+  }
+
+  function getTimeUntilNextDayText(now = new Date()) {
+    const nextMidnight = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate() + 1,
+      0,
+      0,
+      0,
+      0
+    );
+    const totalSeconds = Math.max(0, Math.floor((nextMidnight - now) / 1000));
+    const hrs = String(Math.floor(totalSeconds / 3600)).padStart(2, "0");
+    const mins = String(Math.floor((totalSeconds % 3600) / 60)).padStart(2, "0");
+    const secs = String(totalSeconds % 60).padStart(2, "0");
+    return `${hrs}h ${mins}m ${secs}s`;
+  }
+
+  function getDailyRewardState() {
+    const now = new Date();
+    const todayKey = getCalendarDayKey(now);
+    const dr =
+      saveData && saveData.dailyRewards
+        ? saveData.dailyRewards
+        : createDefaultDailyRewards();
+    const claimedToday = Boolean(dr.lastClaimDate && dr.lastClaimDate === todayKey);
+
+    let activeClaimedDays = Array.isArray(dr.claimedDays) ? dr.claimedDays.slice() : [];
+    if (!claimedToday && activeClaimedDays.length >= DAILY_REWARDS.length) {
+      activeClaimedDays = [];
+    }
+
+    const nextDayNum = claimedToday
+      ? Math.min(DAILY_REWARDS.length, activeClaimedDays.length)
+      : Math.min(DAILY_REWARDS.length, activeClaimedDays.length + 1);
+
+    return {
+      todayKey,
+      claimedToday,
+      canClaim: !claimedToday,
+      claimedDays: activeClaimedDays,
+      nextDayNum,
+      countdownText: getTimeUntilNextDayText(now),
+    };
+  }
+
+  function setDailyStatus(message, isError = false) {
+    if (!message) {
+      dailyStatusMsg.textContent = "";
+      dailyStatusMsg.className = "shop-status-msg hidden";
+      return;
+    }
+    dailyStatusMsg.textContent = message;
+    dailyStatusMsg.className = `shop-status-msg${isError ? " is-error" : ""}`;
+  }
+
+  function claimDailyReward() {
+    hasUserInteracted = true;
+    if (!saveData) return;
+
+    const state = getDailyRewardState();
+    if (!state.canClaim) {
+      playDamageSound();
+      setDailyStatus(
+        `Already claimed today! Next reward available in ${state.countdownText}.`,
+        true
+      );
+      renderDailyRewards();
+      return;
+    }
+
+    if (!saveData.dailyRewards) {
+      saveData.dailyRewards = createDefaultDailyRewards();
+    }
+    if (saveData.dailyRewards.claimedDays.length >= DAILY_REWARDS.length) {
+      saveData.dailyRewards.claimedDays = [];
+    }
+
+    const rewardDef =
+      DAILY_REWARDS.find((item) => item.day === state.nextDayNum) || DAILY_REWARDS[0];
+    saveData.totalCoins += rewardDef.coins;
+    if (!saveData.dailyRewards.claimedDays.includes(rewardDef.day)) {
+      saveData.dailyRewards.claimedDays.push(rewardDef.day);
+      saveData.dailyRewards.claimedDays.sort((a, b) => a - b);
+    }
+    saveData.dailyRewards.lastClaimDate = state.todayKey;
+
+    saveProgress();
+    updateProgressUI();
+
+    if (rewardDef.isSpecial) {
+      playVictorySound();
+      setDailyStatus(
+        `Day 7 Special Bonus claimed! +${rewardDef.coins} Coins added to your balance!`,
+        false
+      );
+    } else {
+      playKeySound();
+      setDailyStatus(
+        `Day ${rewardDef.day} reward claimed! +${rewardDef.coins} Coins added to your balance.`,
+        false
+      );
+    }
+
+    renderDailyRewards();
+  }
+
+  function updateDailyCountdownUI() {
+    if (!dailyRewardsOverlay || dailyRewardsOverlay.classList.contains("hidden")) {
+      return;
+    }
+    const state = getDailyRewardState();
+    dailyCountdownTextEl.textContent = state.claimedToday
+      ? `Next reward in ${state.countdownText}`
+      : "Today's reward is ready to claim!";
+  }
+
+  function renderDailyRewards() {
+    if (!saveData || !dailyGrid) return;
+
+    const state = getDailyRewardState();
+    const claimedSet = new Set(state.claimedDays);
+    dailyCoinBalanceEl.textContent = String(saveData.totalCoins);
+    dailyStreakLabelEl.textContent = `Day ${state.claimedDays.length} / ${DAILY_REWARDS.length}`;
+    updateDailyCountdownUI();
+
+    const targetReward =
+      DAILY_REWARDS.find((item) => item.day === state.nextDayNum) || DAILY_REWARDS[0];
+    if (state.canClaim) {
+      claimDailyBtn.disabled = false;
+      claimDailyBtn.textContent = targetReward.isSpecial
+        ? `🎁 Claim Day 7 Special (+${targetReward.coins} Coins)`
+        : `🎁 Claim Day ${targetReward.day} (+${targetReward.coins} Coins)`;
+    } else {
+      claimDailyBtn.disabled = true;
+      claimDailyBtn.textContent = "✓ Claimed Today";
+    }
+
+    dailyGrid.innerHTML = "";
+    DAILY_REWARDS.forEach((item) => {
+      const isClaimed = claimedSet.has(item.day);
+      const isReadyToday = state.canClaim && item.day === state.nextDayNum;
+
+      const card = document.createElement("div");
+      card.className = `daily-day-card${item.isSpecial ? " is-day-7" : ""}${
+        isClaimed ? " is-claimed" : isReadyToday ? " is-ready" : " is-locked"
+      }`;
+
+      const badgeText = isClaimed
+        ? "✓ Claimed"
+        : isReadyToday
+        ? "Ready"
+        : item.isSpecial
+        ? "★ Bonus"
+        : "Locked";
+
+      card.innerHTML = `
+        <div class="daily-day-head">
+          <span>Day ${item.day}</span>
+          <span class="daily-day-badge">${badgeText}</span>
+        </div>
+        <div class="daily-day-reward">
+          <span aria-hidden="true">◉</span>
+          <span>+${item.coins} Coins</span>
+        </div>
+        <span class="daily-day-label">${item.label}</span>
+      `;
+      dailyGrid.appendChild(card);
+    });
   }
 
   function getActivePlayerSkin() {
@@ -2065,6 +2298,7 @@
       achievements: [],
       unlockedSkins: ["default"],
       selectedSkin: "default",
+      dailyRewards: createDefaultDailyRewards(),
       levelRecords: createDefaultLevelRecords(),
       settings: {
         soundEnabled,
@@ -2081,6 +2315,8 @@
     renderLeaderboard();
     setShopStatus("", false);
     renderShopGrid();
+    setDailyStatus("", false);
+    renderDailyRewards();
     resetConfirmBox.classList.add("hidden");
     settingsStatusMsg.textContent = "Saved progress, shop items, high scores, and trophies have been reset.";
     settingsStatusMsg.classList.remove("hidden");
@@ -2709,6 +2945,7 @@
     animTime += dt;
     updateVisualEffects(dt);
     updateAchievementBanner(dt);
+    updateDailyCountdownUI();
 
     if (gameState !== "playing") {
       if (
@@ -3649,6 +3886,13 @@
     renderLevelSelectionGrid();
     openMenuOverlay(levelSelectOverlay);
   });
+  dailyRewardsBtn.addEventListener("click", () => {
+    hasUserInteracted = true;
+    setDailyStatus("", false);
+    renderDailyRewards();
+    openMenuOverlay(dailyRewardsOverlay);
+  });
+  claimDailyBtn.addEventListener("click", claimDailyReward);
   shopBtn.addEventListener("click", () => {
     hasUserInteracted = true;
     setShopStatus("", false);
@@ -3678,6 +3922,11 @@
   });
 
   levelsBackBtn.addEventListener("click", () => {
+    updateProgressUI();
+    openMenuOverlay(mainMenuOverlay);
+  });
+  dailyBackBtn.addEventListener("click", () => {
+    setDailyStatus("", false);
     updateProgressUI();
     openMenuOverlay(mainMenuOverlay);
   });

@@ -5,14 +5,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>2D Guard Pattern Game</title>
-  <link rel="stylesheet" href="style.css?v=15" />
+  <link rel="stylesheet" href="style.css?v=16" />
 </head>
 
 <body>
   <main class="game-shell">
     <header class="hud-header" aria-label="Game Controls">
       <div class="hud-left">
-        <span class="badge">PHASE 15</span>
+        <span class="badge">PHASE 16</span>
         <div class="title-group">
           <h1 class="game-title">2D Guard Pattern Game</h1>
           <span id="sector-label" class="sector-label">Sector 1: Training Area</span>
@@ -150,14 +150,17 @@
               <button id="levels-btn" class="btn btn-secondary btn-block" type="button">Level Selection</button>
             </div>
             <div class="menu-actions-row">
+              <button id="daily-rewards-btn" class="btn btn-secondary btn-block" type="button">🎁 Daily Rewards</button>
               <button id="shop-btn" class="btn btn-secondary btn-block" type="button">🛒 Game Shop</button>
-              <button id="leaderboard-btn" class="btn btn-secondary btn-block" type="button">📊 Leaderboard</button>
             </div>
             <div class="menu-actions-row">
+              <button id="leaderboard-btn" class="btn btn-secondary btn-block" type="button">📊 Leaderboard</button>
               <button id="achievements-btn" class="btn btn-secondary btn-block" type="button">🏆 Achievements</button>
-              <button id="settings-btn" class="btn btn-secondary btn-block" type="button">Settings</button>
             </div>
-            <button id="instructions-btn" class="btn btn-secondary btn-block" type="button">Instructions</button>
+            <div class="menu-actions-row">
+              <button id="settings-btn" class="btn btn-secondary btn-block" type="button">Settings</button>
+              <button id="instructions-btn" class="btn btn-secondary btn-block" type="button">Instructions</button>
+            </div>
           </div>
         </div>
       </div>
@@ -253,6 +256,35 @@
 
           <div class="overlay-footer">
             <button id="shop-back-btn" class="btn btn-secondary" type="button">Back to Menu</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Daily Rewards & Login Bonus Overlay -->
+      <div id="daily-rewards-overlay" class="overlay hidden">
+        <div class="overlay-card wide-card shop-card-shell">
+          <p class="overlay-kicker">LOGIN BONUS CALENDAR</p>
+          <h2>Daily Rewards</h2>
+
+          <div class="daily-summary-bar">
+            <div class="shop-balance-pill">
+              <span class="shop-coin-dot" aria-hidden="true">◉</span>
+              <span>Coins:</span>
+              <strong id="daily-coin-balance">0</strong>
+            </div>
+            <div class="daily-countdown-pill">
+              <span id="daily-streak-label" class="daily-streak-tag">Day 1 / 7</span>
+              <span id="daily-countdown-text">Ready to claim today!</span>
+            </div>
+          </div>
+
+          <p id="daily-status-msg" class="shop-status-msg hidden" role="status" aria-live="polite"></p>
+
+          <div id="daily-grid" class="daily-grid" aria-label="7-Day Daily Reward Calendar"></div>
+
+          <div class="overlay-footer">
+            <button id="claim-daily-btn" class="btn btn-primary" type="button">Claim Reward</button>
+            <button id="daily-back-btn" class="btn btn-secondary" type="button">Back to Menu</button>
           </div>
         </div>
       </div>
@@ -384,7 +416,7 @@
     </footer>
   </main>
 
-  <script src="game.js?v=15"></script>
+  <script src="game.js?v=16"></script>
 </body>
 
 </html>
